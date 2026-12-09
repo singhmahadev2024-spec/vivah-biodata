@@ -115,7 +115,18 @@ setTimeout(window.__fitPreview, 300);
 "#;
 
 fn main() {
-    dioxus::launch(App);
+    dioxus::LaunchBuilder::new()
+        .with_cfg(desktop! {
+            dioxus::desktop::Config::new()
+                .with_menu(None)
+                .with_window(
+                    dioxus::desktop::WindowBuilder::new()
+                        .with_title("Vivah – Matrimonial Biodata Maker")
+                        .with_inner_size(dioxus::desktop::LogicalSize::new(1280.0, 860.0))
+                        .with_min_inner_size(dioxus::desktop::LogicalSize::new(480.0, 600.0)),
+                )
+        })
+        .launch(App);
 }
 
 fn file_stem(b: &Biodata) -> String {

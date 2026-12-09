@@ -1,0 +1,207 @@
+name: Build all platforms
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: Test core
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test -p biodata-core
+
+  web:
+    name: Web (static site)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: cargo-bins/cargo-binstall@main
+      - name: Install Dioxus CLI
+        run: cargo binstall dioxus-cli --version "^0.7" --no-confirm --force || cargo install dioxus-cli --version "^0.7" --locked
+      - name: Build web (hosted at site root)
+        working-directory: crates/biodata-app
+        run: dx bundle --web --release
+      - name: Collect site
+        run: |
+          PUB=$(find target/dx -type d -path '*release/web/public' | head -n1)
+          test -n "$PUB" && test -f "$PUB/index.html"
+          mkdir -p dist
+          cp -r "$PUB" dist/vivah-biodata-web
+          (cd dist && zip -qr vivah-biodata-web.zip vivah-biodata-web)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: dist/vivah-biodata-web.zip
+          if-no-files-found: error
+
+  pages:
+    name: Deploy to GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    continue-on-error: true # needs Pages enabled: Settings -> Pages -> Source: GitHub Actions
+    defaults:
+      run:
+        shell: bash
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: cargo-bins/cargo-binstall@main
+      - name: Install Dioxus CLI
+        run: cargo binstall dioxus-cli --version "^0.7" --no-confirm --force || cargo install dioxus-cli --version "^0.7" --locked
+      - name: Build web for /<repo>/ sub-path
+        working-directory: crates/biodata-app
+        run: dx bundle --web --release --base-path "${GITHUB_REPOSITORY#*/}"
+      - name: Prepare site
+        run: |
+          PUB=$(find target/dx -type d -path '*release/web/public' | head -n1)
+          test -f "$PUB/index.html"
+          cp "$PUB/index.html" "$PUB/404.html"
+          echo "PUB=$PUB" >> "$GITHUB_ENV"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ env.PUB }}
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  desktop:
+    name: Desktop (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux, os: ubuntu-22.04, bin: biodata-app, out: vivah-biodata-linux-x86_64 }
+          - { name: windows, os: windows-latest, bin: biodata-app.exe, out: vivah-biodata-windows-x86_64.exe }
+          - { name: macos, os: macos-latest, bin: biodata-app, out: vivah-biodata-macos-arm64 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Linux system packages
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev \
+            libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: Build standalone binary
+        run: cargo build -p biodata-app --release --no-default-features --features desktop
+      - name: Stage binary
+        run: |
+          mkdir -p dist
+          cp "target/release/${{ matrix.bin }}" "dist/${{ matrix.out }}"
+      - uses: cargo-bins/cargo-binstall@main
+      - name: Install Dioxus CLI
+        run: cargo binstall dioxus-cli --version "^0.7" --no-confirm --force || cargo install dioxus-cli --version "^0.7" --locked
+      - name: Build installer (.deb/.AppImage, .msi/.exe, .app/.dmg)
+        continue-on-error: true # the standalone binary above is still published if packaging fails
+        working-directory: crates/biodata-app
+        run: dx bundle --desktop --release
+      - name: Stage installers
+        run: |
+          shopt -s nullglob
+          for f in $(find target/dx -type f \( -name '*.deb' -o -name '*.AppImage' -o -name '*.rpm' -o -name '*.msi' -o -name '*setup.exe' -o -name '*.dmg' \)); do
+            cp "$f" dist/
+          done
+          if [ -d target/dx ]; then
+            for app in $(find target/dx -type d -name '*.app' | head -n1); do
+              (cd "$(dirname "$app")" && zip -qr "$GITHUB_WORKSPACE/dist/vivah-biodata-macos-app.zip" "$(basename "$app")")
+            done
+          fi
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+
+  android:
+    name: Android (APK / AAB)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Install NDK
+        run: |
+          sdkmanager --install "ndk;27.2.12479018" "platforms;android-34" "build-tools;34.0.0" "cmake;3.22.1"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - uses: cargo-bins/cargo-binstall@main
+      - name: Install Dioxus CLI
+        run: cargo binstall dioxus-cli --version "^0.7" --no-confirm --force || cargo install dioxus-cli --version "^0.7" --locked
+      - name: Build Android package
+        working-directory: crates/biodata-app
+        run: dx bundle --android --release
+      - name: Stage packages
+        run: |
+          mkdir -p dist
+          find target/dx -type f \( -name '*.apk' -o -name '*.aab' \) -print -exec cp {} dist/ \;
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, web, desktop, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - run: ls -la artifacts
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true
