@@ -1,0 +1,17 @@
+[package]
+name = "biodata-app"
+version = "0.1.0"
+edition = "2021"
+description = "Vivah Biodata Maker – web, desktop and Android app (Dioxus)"
+license = "MIT"
+
+[dependencies]
+dioxus = { version = "0.7" }
+biodata-core = { path = "../biodata-core" }
+serde_json = "1"
+
+[features]
+default = ["web"]
+web = ["dioxus/web"]
+desktop = ["dioxus/desktop"]
+mobile = ["dioxus/mobile"]

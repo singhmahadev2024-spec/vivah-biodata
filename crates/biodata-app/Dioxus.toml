@@ -1,0 +1,14 @@
+[application]
+
+[web.app]
+title = "Vivah – Matrimonial Biodata Maker"
+
+[web.watcher]
+reload_html = true
+watch_path = ["src"]
+
+[bundle]
+identifier = "in.vivah.biodata"
+publisher = "Vivah Biodata"
+short_description = "Create a traditional Indian matrimonial biodata"
+long_description = "Create, preview and print a professional traditional Indian matrimonial biodata in English or Hindi."
