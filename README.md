@@ -60,26 +60,44 @@ cargo run -p biodata-core --example export -- out            # render the sample
 cargo run -p biodata-core --example export -- out me.json 09/12/2026   # render a saved .json
 ```
 
-## Status – please read
+## Downloads (built automatically)
 
-Verified here: `biodata-core` builds and passes its 17 unit tests; `biodata-app` type-checks against
-Dioxus 0.7.10 with the `web` feature; rendered pages were opened in headless Chrome (screen view and
-multi-page A4 PDF) for English and Hindi.
+Every push to `main` runs **Actions → Build all platforms** and produces these files
+(open the run and scroll to *Artifacts*). Pushing a tag such as `v0.1.0` also publishes them on the
+**Releases** page.
 
-**Not yet run on real devices.** The development sandbox had no wasm target, no WebKitGTK and no Android
-SDK, so the interactive app was not launched and the `desktop` / `mobile` builds were not compiled.
-Expect to do a first pass of testing on each platform. Known points to check:
+| Platform | File | Notes |
+|---|---|---|
+| Web | `vivah-biodata-web.zip` | Static site; upload to any host. Also deployed to GitHub Pages (see below). |
+| Windows | `vivah-biodata-windows-x86_64.exe`, `BiodataApp_*_x64-setup.exe` | Portable exe (3 MB, needs the WebView2 runtime that ships with Windows 10/11) or the full installer. |
+| macOS (Apple Silicon) | `BiodataApp_*_aarch64.dmg` | Not notarised: right-click → Open the first time. |
+| Linux | `biodata-app_*_x86_64.AppImage`, `vivah-biodata-linux-x86_64` | AppImage runs anywhere; the plain binary needs `libwebkit2gtk-4.1`. |
+| Android (phones) | `vivah-biodata-android-arm64.apk` | Debug-signed, so you can sideload it (enable "install unknown apps"). |
+| Android (emulator) | `vivah-biodata-android-x86_64-emulator.apk` | For the Android emulator / x86 devices only. |
+| Android (Play Store) | `vivah-biodata-android-arm64.aab` | **Unsigned**; sign it with your own upload key before submitting to Google Play. |
+
+**Enable the website on GitHub Pages (one-time):** repository *Settings → Pages → Build and deployment →
+Source: GitHub Actions*. The next push to `main` publishes the site at
+`https://<user>.github.io/vivah-biodata/`.
+
+## Status
+
+All six build jobs pass in CI (web, Linux, Windows, macOS, Android arm64 and x86_64) and the core test-suite
+passes. The Linux desktop build was also launched in a virtual display and rendered the editor, live
+preview and restored autosave correctly. The **Windows, macOS, web and Android builds compile but have not been
+run by a person yet**, so expect a first pass of testing on each. Known points to check:
 
 - **Print / PDF on Android**: Android WebView has no print dialog from `window.print()`. Use **Download HTML**
   and print from a browser, or use Print / PDF on web and desktop.
 - **Downloads on desktop and Android** rely on the webview honouring a `download` link; if a platform blocks
   it, the fix is a small native "save file" call in `crates/biodata-app/src/main.rs` (`download()`).
-- **Gallery access on Android** (the photo picker) uses an HTML file input; some WebViews need the
-  file-chooser permission wired up by the Android project template.
+- **Photo picker on Android** uses an HTML file input; some WebViews need extra file-chooser wiring in the
+  generated Android project.
 - **Fonts**: Devanagari/Gurmukhi/Arabic come from fonts installed on the device (Noto, Mangal, Nirmala UI…).
-  All current Android, Windows, macOS and Linux desktops ship at least one. For fully identical output
-  everywhere, bundle a font such as Noto Serif Devanagari (OFL) and reference it with `@font-face`
-  in `render.rs`.
+  For fully identical output everywhere, bundle a font such as Noto Serif Devanagari (OFL) with `@font-face`.
+- **Windows installer size** (~250 MB) is because the installer embeds the WebView2 runtime; use the portable
+  exe if that is a concern.
+- **No custom app icon yet**: the default Dioxus icon is used on every platform.
 
 ## Extending
 
