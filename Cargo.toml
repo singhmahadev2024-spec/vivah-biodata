@@ -6,5 +6,4 @@ members = ["crates/biodata-core", "crates/biodata-app"]
 opt-level = "z"
 lto = true
 codegen-units = 1
-strip = true
 panic = "abort"
