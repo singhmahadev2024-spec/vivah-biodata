@@ -153,8 +153,14 @@ jobs:
           if-no-files-found: error
 
   android:
-    name: Android (APK / AAB)
+    name: Android (${{ matrix.arch }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: arm64, target: aarch64-linux-android }
+          - { arch: x86_64-emulator, target: x86_64-linux-android }
     defaults:
       run:
         shell: bash
@@ -183,15 +189,19 @@ jobs:
         run: cargo binstall dioxus-cli --version "=0.7.10" --no-confirm --force || cargo install dioxus-cli --version "=0.7.10" --locked
       - name: Build Android package
         working-directory: crates/biodata-app
-        run: dx bundle --android --release
+        run: dx bundle --android --release --target ${{ matrix.target }}
       - name: Stage packages
         run: |
           mkdir -p dist
-          find target/dx -type f \( -name '*.apk' -o -name '*.aab' \) -print -exec cp {} dist/ \;
+          AAB=$(find target/dx -path '*outputs/bundle/release/*' -name '*.aab' | head -n1)
+          APK=$(find target/dx -path '*outputs/apk/*' -name '*.apk' | head -n1)
+          test -n "$AAB" && test -n "$APK"
+          cp "$AAB" "dist/vivah-biodata-android-${{ matrix.arch }}.aab"
+          cp "$APK" "dist/vivah-biodata-android-${{ matrix.arch }}.apk"
           ls -la dist
       - uses: actions/upload-artifact@v4
         with:
-          name: android
+          name: android-${{ matrix.arch }}
           path: dist/*
           if-no-files-found: error
 
