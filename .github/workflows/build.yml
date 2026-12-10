@@ -38,7 +38,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - uses: cargo-bins/cargo-binstall@main
       - name: Install Dioxus CLI
-        run: cargo binstall dioxus-cli --version "^0.7" --no-confirm --force || cargo install dioxus-cli --version "^0.7" --locked
+        run: cargo binstall dioxus-cli --version "=0.7.10" --no-confirm --force || cargo install dioxus-cli --version "=0.7.10" --locked
       - name: Build web (hosted at site root)
         working-directory: crates/biodata-app
         run: dx bundle --web --release
@@ -78,7 +78,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - uses: cargo-bins/cargo-binstall@main
       - name: Install Dioxus CLI
-        run: cargo binstall dioxus-cli --version "^0.7" --no-confirm --force || cargo install dioxus-cli --version "^0.7" --locked
+        run: cargo binstall dioxus-cli --version "=0.7.10" --no-confirm --force || cargo install dioxus-cli --version "=0.7.10" --locked
       - name: Build web for /<repo>/ sub-path
         working-directory: crates/biodata-app
         run: dx bundle --web --release --base-path "${GITHUB_REPOSITORY#*/}"
@@ -129,7 +129,7 @@ jobs:
           cp "target/release/${{ matrix.bin }}" "dist/${{ matrix.out }}"
       - uses: cargo-bins/cargo-binstall@main
       - name: Install Dioxus CLI
-        run: cargo binstall dioxus-cli --version "^0.7" --no-confirm --force || cargo install dioxus-cli --version "^0.7" --locked
+        run: cargo binstall dioxus-cli --version "=0.7.10" --no-confirm --force || cargo install dioxus-cli --version "=0.7.10" --locked
       - name: Build installer (.deb/.AppImage, .msi/.exe, .app/.dmg)
         continue-on-error: true # the standalone binary above is still published if packaging fails
         working-directory: crates/biodata-app
@@ -180,7 +180,7 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
       - uses: cargo-bins/cargo-binstall@main
       - name: Install Dioxus CLI
-        run: cargo binstall dioxus-cli --version "^0.7" --no-confirm --force || cargo install dioxus-cli --version "^0.7" --locked
+        run: cargo binstall dioxus-cli --version "=0.7.10" --no-confirm --force || cargo install dioxus-cli --version "=0.7.10" --locked
       - name: Build Android package
         working-directory: crates/biodata-app
         run: dx bundle --android --release
