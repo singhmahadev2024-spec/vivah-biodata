@@ -55,6 +55,8 @@ pub enum Frame {
     Tiles(&'static str, &'static str, &'static str),
     /// Gold pattern band top and bottom on a deep page: (gold).
     Band(&'static str),
+    /// Hanging marigold strands along the top plus a thin rule: (strand colour, rule colour).
+    Garland(&'static str, &'static str),
 }
 
 pub struct Design {
@@ -231,6 +233,36 @@ pub fn design(t: TemplateKind) -> Design {
             emblem: Some((Motif::Seated, "#e07a1f", 22.0)),
             ..base
         },
+        FestiveBanner => Design {
+            paper: "#fff4d6",
+            paper_style: Paper::Wash("#fffaea", "#fbe3a2"),
+            desk: "#efe2bd",
+            text: "#3a2512",
+            label: "#9a3412",
+            title: "#b45309",
+            accent: "#e8a317",
+            h_fg: "#ffffff",
+            h_bg: "#c2410c",
+            heading: Heading::Bar,
+            frame: Frame::Diamond("#c2410c", "#e8a317"),
+            emblem: Some((Motif::Banner, "#000", 48.0)),
+            ..base
+        },
+        MarigoldGarland => Design {
+            paper: "#fff7dc",
+            paper_style: Paper::Wash("#fffbe9", "#fbe6a6"),
+            desk: "#ede2bf",
+            text: "#3b2a12",
+            label: "#8a5a00",
+            title: "#9a6700",
+            accent: "#c39f52",
+            h_fg: "#8a5a00",
+            heading: Heading::Left,
+            frame: Frame::Garland("#c39f52", "#d9b45a"),
+            emblem: Some((Motif::Solid, "#d9822b", 22.0)),
+            watermark: Some((Motif::Lotus, "#c39f52", 0.09, 140.0)),
+            ..base
+        },
         ClassicRed => Design {
             paper: "#ffffff",
             desk: "#eceaea",
@@ -324,6 +356,20 @@ fn frame_svg(f: Frame) -> String {
              <svg x='0' y='7' width='7' height='283'><rect width='7' height='283' fill='url(#t)'/></svg>\
              <svg x='203' y='7' width='7' height='283'><rect width='7' height='283' fill='url(#t)'/></svg>"
         ),
+        Frame::Garland(c, r) => {
+            let strands = assets::vector_parts(Motif::Garland)
+                .map(|(w, _h, inner)| {
+                    let k = 105.0 / w;
+                    let g = assets::tinted(inner, c, 1.0).replace('"', "'");
+                    format!(
+                        "<g transform='scale({k})'>{g}</g><g transform='translate(105 0) scale({k})'>{g}</g>"
+                    )
+                })
+                .unwrap_or_default();
+            format!(
+                "{strands}<rect x='8' y='8' width='194' height='281' fill='none' stroke='{r}' stroke-width='.4' opacity='.7'/>"
+            )
+        }
         Frame::Band(g) => format!(
             "<defs><pattern id='b' width='9' height='10' patternUnits='userSpaceOnUse'>\
              <path d='M0 0H9L4.500 7Z' fill='{g}'/><circle cx='4.500' cy='8.800' r='.9' fill='{g}'/></pattern></defs>\
@@ -371,7 +417,7 @@ fn watermark_svg(d: &Design) -> String {
 pub fn page_tile(d: &Design, artwork: bool) -> String {
     let wm = if artwork { watermark_svg(d) } else { String::new() };
     let svg = format!(
-        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 297'>{}{}{}</svg>",
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 297' preserveAspectRatio='none'>{}{}{}</svg>",
         paper_svg(d),
         wm,
         frame_svg(d.frame)

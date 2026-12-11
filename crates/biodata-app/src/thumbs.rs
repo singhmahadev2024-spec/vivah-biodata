@@ -26,6 +26,8 @@ fn pair(t: TemplateKind) -> (&'static [u8], &'static [u8]) {
         BlushOrnate => pair!("blush-ornate"),
         TurquoiseTile => pair!("turquoise-tiles"),
         ClassicRed => pair!("classic-red"),
+        FestiveBanner => pair!("festive-banner"),
+        MarigoldGarland => pair!("marigold-garland"),
     }
 }
 

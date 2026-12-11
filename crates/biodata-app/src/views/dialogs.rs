@@ -20,6 +20,7 @@ fn Choice(icon: &'static str, title: &'static str, desc: &'static str, onclick: 
 #[component]
 pub fn SaveDialog() -> Element {
     let mut st = use_context::<AppState>();
+    let t = crate::ui_text::ui(st.language());
     let text = move || render_text(&st.bio.read(), st.today.read().as_ref());
     let title = move || {
         let n = st.bio.read().personal.full_name.trim().to_string();
@@ -27,48 +28,61 @@ pub fn SaveDialog() -> Element {
     };
 
     rsx! {
-        Modal { title: "Save & share", wide: true,
+        Modal { title: t.save_share, wide: true,
             div { class: "optgrid",
                 Choice {
-                    icon: "🖨️", title: "Print / Save as PDF",
+                    icon: "🖨️", title: t.print_pdf,
                     desc: "Opens the print dialog – choose “Save as PDF”.",
                     onclick: move |_| {
                         st.dialog.set(Dialog::None);
                         spawn(async move {
-                            if !platform::print().await {
+                            let html = render_html(&st.bio.read(), st.today.read().as_ref());
+                            let paper = st.bio.read().settings.paper.css();
+                            if !platform::print(html, paper, title()).await {
                                 st.say("Printing isn't available here – use “Web page (.html)” and print it from a browser.");
                             }
                         });
                     },
                 }
                 Choice {
-                    icon: "🌐", title: "Web page (.html)",
+                    icon: "🌐", title: t.web_page,
                     desc: "One self-contained file; open and print anywhere.",
                     onclick: move |_| {
                         let b = st.bio.read().clone();
-                        let t = *st.today.read();
-                        platform::download(&format!("{}.html", st.file_stem()), "text/html", render_html(&b, t.as_ref()));
-                        st.say("HTML downloaded.");
+                        let today = *st.today.read();
+                        let name = format!("{}.html", st.file_stem());
+                        spawn(async move {
+                            let m = platform::download(&name, "text/html", render_html(&b, today.as_ref())).await;
+                            st.say(m);
+                        });
                     },
                 }
                 Choice {
-                    icon: "💾", title: "Backup data (.json)",
+                    icon: "💾", title: t.backup,
                     desc: "Re-open later with “Open…” and keep editing.",
                     onclick: move |_| {
-                        platform::download(&format!("{}.json", st.file_stem()), "application/json", st.bio.read().to_json());
-                        st.say("Backup downloaded.");
+                        let name = format!("{}.json", st.file_stem());
+                        let json = st.bio.read().to_json();
+                        spawn(async move {
+                            let m = platform::download(&name, "application/json", json).await;
+                            st.say(m);
+                        });
                     },
                 }
                 Choice {
-                    icon: "📄", title: "Plain text (.txt)",
+                    icon: "📄", title: t.plain_text,
                     desc: "Line by line, ready for SMS or notes.",
                     onclick: move |_| {
-                        platform::download(&format!("{}.txt", st.file_stem()), "text/plain", text());
-                        st.say("Text file downloaded.");
+                        let name = format!("{}.txt", st.file_stem());
+                        let body = text();
+                        spawn(async move {
+                            let m = platform::download(&name, "text/plain", body).await;
+                            st.say(m);
+                        });
                     },
                 }
                 Choice {
-                    icon: "📋", title: "Copy as text",
+                    icon: "📋", title: t.copy_text,
                     desc: "Copies every section, one field per line.",
                     onclick: move |_| {
                         spawn(async move {
@@ -78,7 +92,23 @@ pub fn SaveDialog() -> Element {
                     },
                 }
                 Choice {
-                    icon: "💬", title: "WhatsApp",
+                    icon: "🖼️", title: t.png_image,
+                    desc: "One image of the whole biodata, for status or chat.",
+                    onclick: move |_| {
+                        let name = format!("{}.png", st.file_stem());
+                        spawn(async move {
+                            match platform::export_png().await {
+                                Some(url) => {
+                                    let m = platform::download_data_url(&name, "image/png", url).await;
+                                    st.say(m);
+                                }
+                                None => st.say("Couldn't create the picture here – use Print / Save as PDF instead."),
+                            }
+                        });
+                    },
+                }
+                Choice {
+                    icon: "💬", title: t.whatsapp,
                     desc: "Send the text version to a contact or group.",
                     onclick: move |_| {
                         spawn(async move {
@@ -91,7 +121,7 @@ pub fn SaveDialog() -> Element {
                     },
                 }
                 Choice {
-                    icon: "📤", title: "Share…",
+                    icon: "📤", title: t.share,
                     desc: "Use this device's share sheet (where supported).",
                     onclick: move |_| {
                         spawn(async move {
@@ -103,7 +133,7 @@ pub fn SaveDialog() -> Element {
                     },
                 }
                 Choice {
-                    icon: "✉️", title: "Email",
+                    icon: "✉️", title: t.email,
                     desc: "Starts an email with the text version.",
                     onclick: move |_| {
                         spawn(async move {
@@ -115,7 +145,7 @@ pub fn SaveDialog() -> Element {
                     },
                 }
                 Choice {
-                    icon: "🗂️", title: "Save to my biodatas",
+                    icon: "🗂️", title: t.to_library,
                     desc: "Keep several biodatas on this device.",
                     onclick: move |_| st.dialog.set(Dialog::Library),
                 }
@@ -127,6 +157,7 @@ pub fn SaveDialog() -> Element {
 #[component]
 pub fn LibraryDialog() -> Element {
     let mut st = use_context::<AppState>();
+    let t = crate::ui_text::ui(st.language());
     let mut name = use_signal(|| {
         let n = st.bio.read().personal.full_name.trim().to_string();
         if n.is_empty() { "My biodata".to_string() } else { n }
@@ -134,7 +165,7 @@ pub fn LibraryDialog() -> Element {
     let entries = st.library.read().clone();
 
     rsx! {
-        Modal { title: "My biodatas", wide: false,
+        Modal { title: t.library, wide: false,
             div { class: "libsave",
                 input {
                     r#type: "text",
@@ -165,7 +196,7 @@ pub fn LibraryDialog() -> Element {
                         st.persist_library();
                         st.say(format!("Saved “{n}”."));
                     },
-                    "Save current"
+                    "{t.save_current}"
                 }
             }
             if entries.is_empty() {
@@ -192,7 +223,7 @@ pub fn LibraryDialog() -> Element {
                                     Err(err) => st.say(format!("Couldn't open: {err}")),
                                 }
                             },
-                            "Open"
+                            "{t.open_btn}"
                         }
                         button {
                             class: "btn dark",

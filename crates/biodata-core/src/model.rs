@@ -223,13 +223,19 @@ pub enum TemplateKind {
     TurquoiseTile,
     /// White page with red headings and a faded deity watermark.
     ClassicRed,
+    /// Festive yellow banner with the Vakratunda shloka.
+    FestiveBanner,
+    /// Cream page with hanging marigold strands.
+    MarigoldGarland,
 }
 
 impl TemplateKind {
-    pub const ALL: [TemplateKind; 11] = [
+    pub const ALL: [TemplateKind; 13] = [
         TemplateKind::RoyalMaroon,
         TemplateKind::HeritageParchment,
         TemplateKind::SaffronMarigold,
+        TemplateKind::FestiveBanner,
+        TemplateKind::MarigoldGarland,
         TemplateKind::IvoryGold,
         TemplateKind::RoseBlossom,
         TemplateKind::BlushOrnate,
@@ -253,6 +259,8 @@ impl TemplateKind {
             TemplateKind::BlushOrnate => "Blush Ornate",
             TemplateKind::TurquoiseTile => "Turquoise Tiles",
             TemplateKind::ClassicRed => "Classic Red",
+            TemplateKind::FestiveBanner => "Festive Banner",
+            TemplateKind::MarigoldGarland => "Marigold Garland",
         }
     }
 
@@ -260,8 +268,12 @@ impl TemplateKind {
         match self {
             TemplateKind::RoyalMaroon | TemplateKind::IvoryGold => Category::Royal,
             TemplateKind::NavyGold => Category::Modern,
-            TemplateKind::HeritageParchment | TemplateKind::SaffronMarigold => Category::Traditional,
-            TemplateKind::RoseBlossom | TemplateKind::BlushOrnate => Category::Floral,
+            TemplateKind::HeritageParchment
+            | TemplateKind::SaffronMarigold
+            | TemplateKind::FestiveBanner => Category::Traditional,
+            TemplateKind::RoseBlossom
+            | TemplateKind::BlushOrnate
+            | TemplateKind::MarigoldGarland => Category::Floral,
             TemplateKind::EmeraldTemple | TemplateKind::TurquoiseTile => Category::Regional,
             TemplateKind::ClassicRed | TemplateKind::ClassicMinimal => Category::Minimal,
         }
@@ -281,6 +293,38 @@ impl TemplateKind {
             TemplateKind::BlushOrnate => "blush-ornate",
             TemplateKind::TurquoiseTile => "turquoise-tiles",
             TemplateKind::ClassicRed => "classic-red",
+            TemplateKind::FestiveBanner => "festive-banner",
+            TemplateKind::MarigoldGarland => "marigold-garland",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PaperSize {
+    #[default]
+    A4,
+    Letter,
+}
+
+impl PaperSize {
+    pub const ALL: [PaperSize; 2] = [PaperSize::A4, PaperSize::Letter];
+    pub fn label(self) -> &'static str {
+        match self {
+            PaperSize::A4 => "A4 (210 × 297 mm)",
+            PaperSize::Letter => "US Letter (216 × 279 mm)",
+        }
+    }
+    /// Page width and height in millimetres.
+    pub fn mm(self) -> (f32, f32) {
+        match self {
+            PaperSize::A4 => (210.0, 297.0),
+            PaperSize::Letter => (215.9, 279.4),
+        }
+    }
+    pub fn css(self) -> &'static str {
+        match self {
+            PaperSize::A4 => "A4",
+            PaperSize::Letter => "letter",
         }
     }
 }
@@ -406,6 +450,7 @@ pub struct Settings {
     /// Lay the page out with a photograph box (`true`) or without (`false`).
     pub with_photo: bool,
     pub font_size: FontSize,
+    pub paper: PaperSize,
     /// Show the deity artwork (emblem and watermark) of the template.
     pub artwork: bool,
     pub invocation: Invocation,
@@ -419,6 +464,7 @@ impl Default for Settings {
             template: TemplateKind::RoyalMaroon,
             with_photo: true,
             font_size: FontSize::Medium,
+            paper: PaperSize::A4,
             artwork: true,
             invocation: Invocation::Ganesha,
             custom_invocation: String::new(),

@@ -62,19 +62,81 @@ pub async fn sleep_ms(ms: u32) {
     let _ = ev.recv::<i32>().await;
 }
 
-pub fn download(name: &str, mime: &str, text: String) {
-    let ev = document::eval(
+/// Save a text file. Returns a short message for the status bar.
+/// On Android this goes through the native bridge (MediaStore Downloads); elsewhere a normal download.
+pub async fn download(name: &str, mime: &str, text: String) -> String {
+    let mut ev = document::eval(
         r#"
 var name = await dioxus.recv(); var mime = await dioxus.recv(); var text = await dioxus.recv();
-var blob = new Blob([text], { type: mime });
-var a = document.createElement("a");
-a.href = URL.createObjectURL(blob); a.download = name;
-document.body.appendChild(a); a.click(); a.remove();
+var N = window.AndroidNative;
+if (N && N.saveText) {
+  var r = String(N.saveText(name, mime, text));
+  dioxus.send(r.indexOf("ok:") === 0 ? "Saved to " + r.slice(3) : "Couldn't save the file.");
+} else {
+  var blob = new Blob([text], { type: mime });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  dioxus.send("Downloaded " + name);
+}
 "#,
     );
     let _ = ev.send(name.to_string());
     let _ = ev.send(mime.to_string());
     let _ = ev.send(text);
+    ev.recv::<String>().await.unwrap_or_else(|_| "Couldn't save the file.".into())
+}
+
+/// Save a `data:` URL (e.g. the PNG picture).
+pub async fn download_data_url(name: &str, mime: &str, data_url: String) -> String {
+    let mut ev = document::eval(
+        r#"
+var name = await dioxus.recv(); var mime = await dioxus.recv(); var url = await dioxus.recv();
+var N = window.AndroidNative;
+if (N && N.saveBase64) {
+  var r = String(N.saveBase64(name, mime, url.slice(url.indexOf(",") + 1)));
+  dioxus.send(r.indexOf("ok:") === 0 ? "Saved to " + r.slice(3) : "Couldn't save the file.");
+} else {
+  var a = document.createElement("a"); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  dioxus.send("Downloaded " + name);
+}
+"#,
+    );
+    let _ = ev.send(name.to_string());
+    let _ = ev.send(mime.to_string());
+    let _ = ev.send(data_url);
+    ev.recv::<String>().await.unwrap_or_else(|_| "Couldn't save the file.".into())
+}
+
+/// Draw the preview page(s) into one PNG (1.5x resolution) and return it as a data URL.
+pub async fn export_png() -> Option<String> {
+    pick(
+        r#"
+try {
+  var f = document.getElementById("preview");
+  var d = f && f.contentDocument;
+  if (!d) { dioxus.send(""); return; }
+  var clone = d.documentElement.cloneNode(true);
+  [].slice.call(clone.querySelectorAll("script")).forEach(function (s) { s.remove(); });
+  var sheet = d.querySelector(".sheet");
+  var w = Math.round(sheet.getBoundingClientRect().width), h = Math.round(sheet.getBoundingClientRect().height);
+  var xml = new XMLSerializer().serializeToString(clone);
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><foreignObject width="100%" height="100%">' + xml + '</foreignObject></svg>';
+  var img = new Image();
+  img.onload = function () {
+    var scale = Math.min(1.5, 16000 / h), c = document.createElement("canvas");
+    c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+    var g = c.getContext("2d"); g.scale(scale, scale); g.drawImage(img, 0, 0);
+    try { dioxus.send(c.toDataURL("image/png")); } catch (e) { dioxus.send(""); }
+  };
+  img.onerror = function () { dioxus.send(""); };
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+} catch (e) { dioxus.send(""); }
+"#,
+    )
+    .await
+    .filter(|s| s.starts_with("data:image/png"))
 }
 
 async fn pick(js: &str) -> Option<String> {
@@ -139,18 +201,22 @@ async fn flag(js: &str, payload: Vec<String>) -> bool {
     ev.recv::<String>().await.map(|s| s == "ok").unwrap_or(false)
 }
 
-/// Opens the print dialog for the preview. `false` when the host has no print support.
-pub async fn print() -> bool {
+/// Opens the print dialog (Android: the system print UI with "Save as PDF").
+/// `false` when the host has no print support.
+pub async fn print(html: String, paper: &str, job: String) -> bool {
     flag(
         r#"
+var html = await dioxus.recv(); var paper = await dioxus.recv(); var job = await dioxus.recv();
+var N = window.AndroidNative;
 try {
+  if (N && N.printHtml) { dioxus.send(N.printHtml(job, html, paper) ? "ok" : "no"); return; }
   var f = document.getElementById("preview");
   if (f && f.contentWindow && typeof f.contentWindow.print === "function") {
     f.contentWindow.focus(); f.contentWindow.print(); dioxus.send("ok");
   } else { dioxus.send("no"); }
 } catch (e) { dioxus.send("no"); }
 "#,
-        vec![],
+        vec![html, paper.to_string(), job],
     )
     .await
 }
@@ -159,6 +225,8 @@ pub async fn copy_text(text: String) -> bool {
     flag(
         r#"
 var t = await dioxus.recv();
+var N = window.AndroidNative;
+if (N && N.copyText) { dioxus.send(N.copyText(t) ? "ok" : "no"); return; }
 try {
   if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(t); dioxus.send("ok"); return; }
 } catch (e) {}
@@ -174,7 +242,9 @@ try {
 
 pub async fn open_url(url: String) -> bool {
     flag(
-        r#"var u = await dioxus.recv(); try { var w = window.open(u, "_blank"); dioxus.send(w ? "ok" : "no"); } catch (e) { dioxus.send("no"); }"#,
+        r#"var u = await dioxus.recv(); var N = window.AndroidNative;
+try { if (N && N.openUrl) { dioxus.send(N.openUrl(u) ? "ok" : "no"); return; }
+var w = window.open(u, "_blank"); dioxus.send(w ? "ok" : "no"); } catch (e) { dioxus.send("no"); }"#,
         vec![url],
     )
     .await
@@ -185,7 +255,9 @@ pub async fn share(title: String, text: String) -> bool {
     flag(
         r#"
 var t = await dioxus.recv(); var x = await dioxus.recv();
+var N = window.AndroidNative;
 try {
+  if (N && N.shareText) { dioxus.send(N.shareText(t, x) ? "ok" : "no"); return; }
   if (navigator.share) { await navigator.share({ title: t, text: x }); dioxus.send("ok"); } else { dioxus.send("no"); }
 } catch (e) { dioxus.send(e && e.name === "AbortError" ? "ok" : "no"); }
 "#,

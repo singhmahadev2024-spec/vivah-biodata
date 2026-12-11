@@ -6,6 +6,7 @@ use dioxus::prelude::*;
 #[component]
 pub fn TopBar() -> Element {
     let mut st = use_context::<AppState>();
+    let t = crate::ui_text::ui(st.language());
     rsx! {
         div { class: "topbar",
             span { class: "brand", "🪔 Vivah Biodata Maker" }
@@ -14,12 +15,26 @@ pub fn TopBar() -> Element {
             }
             button {
                 class: "btn",
+                title: "{t.undo}",
+                disabled: !st.can_undo(),
+                onclick: move |_| st.undo(),
+                "↶"
+            }
+            button {
+                class: "btn",
+                title: "{t.redo}",
+                disabled: !st.can_redo(),
+                onclick: move |_| st.redo(),
+                "↷"
+            }
+            button {
+                class: "btn",
                 title: "Fill the form with an example",
                 onclick: move |_| {
                     st.bio.set(sample());
                     st.say("Sample loaded.");
                 },
-                "Sample"
+                "{t.sample}"
             }
             button {
                 class: if *st.confirm_clear.read() { "btn danger" } else { "btn" },
@@ -32,7 +47,7 @@ pub fn TopBar() -> Element {
                         st.confirm_clear.set(true);
                     }
                 },
-                if *st.confirm_clear.read() { "Tap again to clear all" } else { "Clear" }
+                if *st.confirm_clear.read() { "{t.clear_confirm}" } else { "{t.clear}" }
             }
             button {
                 class: "btn",
@@ -50,11 +65,11 @@ pub fn TopBar() -> Element {
                         }
                     });
                 },
-                "Open…"
+                "{t.open}"
             }
-            button { class: "btn", onclick: move |_| st.dialog.set(Dialog::Library), "My biodatas" }
-            button { class: "btn", onclick: move |_| st.dialog.set(Dialog::Templates), "Templates" }
-            button { class: "btn primary", onclick: move |_| st.dialog.set(Dialog::Save), "Save & share" }
+            button { class: "btn", onclick: move |_| st.dialog.set(Dialog::Library), "{t.library}" }
+            button { class: "btn", onclick: move |_| st.dialog.set(Dialog::Templates), "{t.templates}" }
+            button { class: "btn primary", onclick: move |_| st.dialog.set(Dialog::Save), "{t.save_share}" }
         }
     }
 }

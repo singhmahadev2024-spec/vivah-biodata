@@ -6,7 +6,7 @@ use crate::state::{AppState, Dialog};
 use biodata_core::labels::labels;
 use biodata_core::suggestions as sg;
 use biodata_core::translit;
-use biodata_core::{completeness, validate, FontSize, Gender, Invocation, Language, Severity};
+use biodata_core::{completeness, validate, FontSize, Gender, Invocation, Language, PaperSize, Severity};
 use dioxus::prelude::*;
 
 // Text field bound to a path on the `Biodata` signal: (state, English label, printed label, path…)
@@ -48,6 +48,7 @@ macro_rules! fm {
 pub fn Editor() -> Element {
     let mut st = use_context::<AppState>();
     let l = labels(st.language());
+    let t = crate::ui_text::ui(st.language());
 
     let issues = use_memo(move || match *st.today.read() {
         Some(t) => validate(&st.bio.read(), &t),
@@ -61,6 +62,7 @@ pub fn Editor() -> Element {
     let lang_idx = Language::ALL.iter().position(|x| *x == s.language).unwrap_or(0);
     let inv_idx = Invocation::ALL.iter().position(|x| *x == s.invocation).unwrap_or(0);
     let fs_idx = FontSize::ALL.iter().position(|x| *x == s.font_size).unwrap_or(1);
+    let paper_idx = PaperSize::ALL.iter().position(|x| *x == s.paper).unwrap_or(0);
     let gen_idx = Gender::ALL
         .iter()
         .position(|x| *x == st.bio.read().personal.gender)
@@ -76,12 +78,12 @@ pub fn Editor() -> Element {
     rsx! {
         div { class: "meter", title: "{done} of {total} key fields filled",
             div { class: "bar", style: "width:{pct}%" }
-            span { "Profile {pct}% complete" }
+            span { "{pct}% {t.complete}" }
         }
 
-        Card { title: "Design & language", open: true,
+        Card { title: t.design, open: true,
             Select {
-                label: "Biodata language",
+                label: t.language,
                 value: lang_idx,
                 options: Language::ALL.iter().map(|x| x.label()).collect::<Vec<_>>(),
                 onchange: move |i: usize| st.bio.write().settings.language = Language::ALL[i],
@@ -117,6 +119,12 @@ pub fn Editor() -> Element {
                 options: FontSize::ALL.iter().map(|x| x.label()).collect::<Vec<_>>(),
                 onchange: move |i: usize| st.bio.write().settings.font_size = FontSize::ALL[i],
             }
+            Select {
+                label: t.paper,
+                value: paper_idx,
+                options: PaperSize::ALL.iter().map(|x| x.label()).collect::<Vec<_>>(),
+                onchange: move |i: usize| st.bio.write().settings.paper = PaperSize::ALL[i],
+            }
             if s.invocation == Invocation::Custom {
                 {f!(st, "Custom invocation text", "", settings.custom_invocation)}
             }
@@ -132,7 +140,7 @@ pub fn Editor() -> Element {
 
         if !issue_list.is_empty() {
             details { class: "card", open: true,
-                summary { "Checks ({issue_list.len()})" }
+                summary { "{t.checks} ({issue_list.len()})" }
                 ul { class: "issues",
                     for (i, it) in issue_list.iter().enumerate() {
                         li { key: "{i}", class: if it.severity == Severity::Error { "error" } else { "" }, "{it.message}" }
@@ -141,7 +149,7 @@ pub fn Editor() -> Element {
             }
         }
 
-        Card { title: "Personal details", open: true,
+        Card { title: l.personal_details, open: true,
             div { class: "photo-row full",
                 if has_photo {
                     img { class: "photo-thumb", src: "{photo_src}", alt: "Photograph" }
@@ -158,14 +166,14 @@ pub fn Editor() -> Element {
                                 }
                             });
                         },
-                        if has_photo { "Change photo" } else { "Add photo" }
+                        if has_photo { "{t.change_photo}" } else { "{t.add_photo}" }
                     }
                     if has_photo {
                         button {
                             class: "btn dark",
                             style: "margin-left:6px",
                             onclick: move |_| st.bio.write().personal.photo = None,
-                            "Remove"
+                            "{t.remove}"
                         }
                     }
                     p { class: "hint", "Photos stay on your device and are resized automatically." }
@@ -203,11 +211,11 @@ pub fn Editor() -> Element {
             {fl!(st, "Physical status", l.physical_status, sg::PHYSICAL_STATUS, personal.physical_status)}
         }
 
-        Card { title: "About me",
+        Card { title: l.about_me,
             {fm!(st, "A few lines about yourself", l.about_me, about.about_me)}
         }
 
-        Card { title: "Horoscope (Kundali)",
+        Card { title: l.horoscope_details,
             {fl!(st, "Rashi", l.rashi, sg::RASHI, horoscope.rashi)}
             {fl!(st, "Nakshatra", l.nakshatra, sg::NAKSHATRA, horoscope.nakshatra)}
             {fl!(st, "Charan", l.charan, sg::CHARAN, horoscope.charan)}
@@ -219,7 +227,7 @@ pub fn Editor() -> Element {
             {f!(st, "Devak", l.devak, horoscope.devak)}
         }
 
-        Card { title: "Education & profession",
+        Card { title: l.education_career,
             {f!(st, "Highest qualification", l.qualification, education.qualification)}
             {f!(st, "Education details", l.education_details, education.details)}
             {f!(st, "Occupation", l.occupation, education.occupation)}
@@ -229,7 +237,7 @@ pub fn Editor() -> Element {
             {f!(st, "Work location", l.work_location, education.work_location)}
         }
 
-        Card { title: "Family",
+        Card { title: l.family_details,
             {f!(st, "Father's name", l.father_name, family.father_name)}
             {f!(st, "Father's occupation", l.father_occupation, family.father_occupation)}
             {f!(st, "Mother's name", l.mother_name, family.mother_name)}
@@ -245,11 +253,11 @@ pub fn Editor() -> Element {
             {fm!(st, "About family", l.about_family, family.about_family)}
         }
 
-        Card { title: "Partner expectations",
+        Card { title: l.expectations,
             {fm!(st, "What you are looking for", l.expectations, about.expectations)}
         }
 
-        Card { title: "Contact",
+        Card { title: l.contact_details,
             {f!(st, "Contact person", l.contact_person, contact.contact_person)}
             {f!(st, "Relation with candidate", l.contact_relation, contact.relation)}
             {f!(st, "Mobile", l.mobile, contact.mobile)}
@@ -259,7 +267,7 @@ pub fn Editor() -> Element {
             {fm!(st, "Address", l.address, contact.address)}
         }
 
-        Card { title: "Additional details",
+        Card { title: l.additional_details,
             for (i, x) in extras.iter().enumerate() {
                 div { key: "{i}", class: "row full",
                     TextField {
@@ -294,7 +302,7 @@ pub fn Editor() -> Element {
                 button {
                     class: "btn dark",
                     onclick: move |_| st.bio.write().extra.push(Default::default()),
-                    "+ Add a row (hobbies, languages known, …)"
+                    "{t.add_row}"
                 }
             }
         }

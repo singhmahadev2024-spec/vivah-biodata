@@ -49,7 +49,7 @@ const SCREEN_CSS: &str = r#"
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--desk)}
 body{font-family:var(--font);color:var(--text);font-size:calc(10.5pt*var(--fs));-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1.4}
-.sheet{width:210mm;min-height:297mm;margin:0 auto;padding:15mm 20mm;background-color:var(--paper);background-image:var(--tile);background-size:210mm 297mm;background-repeat:repeat-y}
+.sheet{width:var(--pw);min-height:var(--ph);margin:0 auto;padding:15mm 20mm;background-color:var(--paper);background-image:var(--tile);background-size:var(--pw) var(--ph);background-repeat:repeat-y}
 .inv{text-align:center;font-size:1.7em;font-weight:700;color:var(--title);margin:0 0 1mm;line-height:1.5}
 .emblem{display:block;margin:0 auto 1mm;height:var(--emb-h);width:auto}
 h1.title{text-align:center;font-size:1.55em;margin:0;color:var(--title);font-weight:700}
@@ -86,8 +86,8 @@ h1.title{text-align:center;font-size:1.55em;margin:0;color:var(--title);font-wei
 .pager>thead,.pager>tfoot{display:none}
 .pager>tbody>tr>td{padding:0}
 @media print{
-@page{size:A4;margin:0}
-html{background-color:var(--paper);background-image:var(--tile);background-size:210mm 297mm;background-repeat:repeat-y}
+@page{size:__PAGE__;margin:0}
+html{background-color:var(--paper);background-image:var(--tile);background-size:var(--pw) var(--ph);background-repeat:repeat-y}
 body{background:transparent}
 .sheet{width:auto;min-height:0;margin:0;padding:0;background:none}
 .pager>thead{display:table-header-group}
@@ -102,7 +102,7 @@ body{background:transparent}
 /// rows that would cross a page boundary are pushed to the next page.
 const PAGINATE_JS: &str = r#"
 (function(){
-var MM=96/25.4,PH=297*MM,M=15*MM;
+var MM=96/25.4,PH=__PH__*MM,M=15*MM;
 function run(){
  var sheet=document.querySelector('.sheet');if(!sheet)return;
  [].slice.call(document.querySelectorAll('.pgsp')).forEach(function(e){e.remove();});
@@ -389,6 +389,7 @@ pub fn render_html(b: &Biodata, today: Option<&Date>) -> String {
     let name = p.full_name.trim();
     let (emblem, emb_h) = emblem_html(&d, artwork);
     let fs: f32 = b.settings.font_size.scale();
+    let (pw, ph) = b.settings.paper.mm();
 
     let mut html = String::with_capacity(32 * 1024);
     html.push_str("<!DOCTYPE html>\n<html lang=\"");
@@ -417,11 +418,11 @@ pub fn render_html(b: &Biodata, today: Option<&Date>) -> String {
         html.push_str(&format!("--{k}:{v};"));
     }
     html.push_str(&format!(
-        "--fs:{fs};--emb-h:{emb_h}mm;--font:{};--tile:{};}}",
+        "--fs:{fs};--emb-h:{emb_h}mm;--pw:{pw}mm;--ph:{ph}mm;--font:{};--tile:{};}}",
         font_stack(script, d.serif),
         page_tile(&d, artwork)
     ));
-    html.push_str(SCREEN_CSS);
+    html.push_str(&SCREEN_CSS.replace("__PAGE__", b.settings.paper.css()));
     html.push_str("</style></head><body class=\"");
     html.push_str(d.heading.class());
     if script == Script::Latin {
@@ -496,7 +497,7 @@ pub fn render_html(b: &Biodata, today: Option<&Date>) -> String {
     }
 
     html.push_str("</td></tr></tbody></table></div><script>");
-    html.push_str(PAGINATE_JS);
+    html.push_str(&PAGINATE_JS.replace("__PH__", &ph.to_string()));
     html.push_str("</script></body></html>");
     html
 }
@@ -509,6 +510,16 @@ mod tests {
 
     fn today() -> Date {
         Date::new(2026, 12, 9).unwrap()
+    }
+
+    #[test]
+    fn letter_paper_sets_page_size() {
+        let mut b = sample();
+        b.settings.paper = crate::model::PaperSize::Letter;
+        let h = render_html(&b, None);
+        assert!(h.contains("215.9mm"));
+        assert!(h.to_lowercase().contains("size:letter") || h.contains("size: letter"));
+        assert!(!h.contains("__PAGE__"));
     }
 
     #[test]

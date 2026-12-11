@@ -9,6 +9,8 @@
 mod platform;
 mod state;
 mod thumbs;
+mod ui_text;
+mod ui_text_more;
 mod views;
 
 use biodata_core::Biodata;
@@ -50,26 +52,29 @@ fn App() -> Element {
         if let Ok(l) = serde_json::from_str(&boot.library) {
             st.library.set(l);
         }
+        st.reset_history();
         st.loaded.set(true);
     });
 
-    // Autosave on every change (only after the draft has been restored).
+    // Autosave and undo bookkeeping on every change (only after the draft has been restored).
     use_effect(move || {
         let snapshot = st.bio.read().to_json();
         if *st.loaded.read() {
             platform::save_draft(snapshot);
+            st.record_edit();
         }
     });
 
     let tab = *st.tab.read();
     let dialog = *st.dialog.read();
+    let t = ui_text::ui(st.language());
     rsx! {
         style { "{CSS}" }
         div { class: "app",
             TopBar {}
             div { class: "tabs",
-                button { class: if tab == Tab::Edit { "on" } else { "" }, onclick: move |_| st.tab.set(Tab::Edit), "Edit" }
-                button { class: if tab == Tab::Preview { "on" } else { "" }, onclick: move |_| st.tab.set(Tab::Preview), "Preview" }
+                button { class: if tab == Tab::Edit { "on" } else { "" }, onclick: move |_| st.tab.set(Tab::Edit), "{t.edit}" }
+                button { class: if tab == Tab::Preview { "on" } else { "" }, onclick: move |_| st.tab.set(Tab::Preview), "{t.preview}" }
             }
             div { class: "main",
                 div { id: "pane-edit", class: if tab == Tab::Edit { "pane" } else { "pane off" }, Editor {} }

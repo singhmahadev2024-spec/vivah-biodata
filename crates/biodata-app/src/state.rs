@@ -41,6 +41,10 @@ pub struct AppState {
     pub zoom: Signal<u32>,
     pub library: Signal<Vec<LibraryEntry>>,
     pub confirm_clear: Signal<bool>,
+    history: Signal<Vec<Biodata>>,
+    future: Signal<Vec<Biodata>>,
+    base: Signal<Biodata>,
+    edit_gen: Signal<u32>,
 }
 
 impl AppState {
@@ -57,6 +61,10 @@ impl AppState {
             zoom: use_signal(|| 0),
             library: use_signal(Vec::new),
             confirm_clear: use_signal(|| false),
+            history: use_signal(Vec::new),
+            future: use_signal(Vec::new),
+            base: use_signal(Biodata::default),
+            edit_gen: use_signal(|| 0),
         }
     }
 
@@ -71,6 +79,73 @@ impl AppState {
                 self.status.set(String::new());
             }
         });
+    }
+
+    /// Called after every change of the biodata. Edits within 700 ms are merged into
+    /// one undo step, so a burst of typing undoes in one go.
+    pub fn record_edit(mut self) {
+        let g = *self.edit_gen.peek() + 1;
+        self.edit_gen.set(g);
+        spawn(async move {
+            platform::sleep_ms(700).await;
+            if *self.edit_gen.peek() != g {
+                return;
+            }
+            let cur = self.bio.peek().clone();
+            let base = self.base.peek().clone();
+            if cur != base {
+                let mut h = self.history.write();
+                h.push(base);
+                if h.len() > 40 {
+                    h.remove(0);
+                }
+                drop(h);
+                self.future.write().clear();
+                self.base.set(cur);
+            }
+        });
+    }
+
+    /// Treat the current biodata as the starting point (after loading a draft).
+    pub fn reset_history(mut self) {
+        self.base.set(self.bio.peek().clone());
+        self.history.write().clear();
+        self.future.write().clear();
+    }
+
+    pub fn can_undo(&self) -> bool {
+        !self.history.read().is_empty() || *self.bio.read() != *self.base.read()
+    }
+
+    pub fn can_redo(&self) -> bool {
+        !self.future.read().is_empty()
+    }
+
+    pub fn undo(mut self) {
+        let cur = self.bio.peek().clone();
+        let base = self.base.peek().clone();
+        if cur != base {
+            // unfinished burst: go back to where it started
+            self.future.write().push(cur);
+            self.bio.set(base);
+        } else if let Some(prev) = self.history.write().pop() {
+            self.future.write().push(cur);
+            self.base.set(prev.clone());
+            self.bio.set(prev);
+        }
+        let g = *self.edit_gen.peek() + 1;
+        self.edit_gen.set(g);
+    }
+
+    pub fn redo(mut self) {
+        if let Some(next) = self.future.write().pop() {
+            let cur = self.bio.peek().clone();
+            self.history.write().push(cur);
+            self.base.set(next.clone());
+            self.bio.set(next);
+            let g = *self.edit_gen.peek() + 1;
+            self.edit_gen.set(g);
+        }
     }
 
     pub fn language(&self) -> Language {

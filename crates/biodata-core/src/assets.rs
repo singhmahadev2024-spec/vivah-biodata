@@ -18,6 +18,10 @@ pub enum Motif {
     Painting,
     /// Ganesha on a banyan leaf (raster).
     Leaf,
+    /// Festive yellow banner with shloka (vector, multi-colour).
+    Banner,
+    /// Hanging marigold strands (vector).
+    Garland,
 }
 
 const SOLID: &str = include_str!("../../../assets/motifs/m1.svg");
@@ -25,6 +29,8 @@ const LINE: &str = include_str!("../../../assets/motifs/m19.svg");
 const LOTUS: &str = include_str!("../../../assets/motifs/m18.svg");
 const TURBAN: &str = include_str!("../../../assets/motifs/m12.svg");
 const SEATED: &str = include_str!("../../../assets/motifs/m4.svg");
+const BANNER: &str = include_str!("../../../assets/motifs/m20.svg");
+const GARLAND: &str = include_str!("../../../assets/motifs/m5.svg");
 const PAINTING: &[u8] = include_bytes!("../../../assets/motifs/m2.webp");
 const LEAF: &[u8] = include_bytes!("../../../assets/motifs/m17.webp");
 
@@ -35,6 +41,8 @@ fn vector_src(m: Motif) -> Option<&'static str> {
         Motif::Lotus => Some(LOTUS),
         Motif::Turban => Some(TURBAN),
         Motif::Seated => Some(SEATED),
+        Motif::Banner => Some(BANNER),
+        Motif::Garland => Some(GARLAND),
         Motif::Painting | Motif::Leaf => None,
     }
 }
@@ -129,11 +137,13 @@ mod tests {
 
     #[test]
     fn vector_motifs_parse() {
-        for m in [Motif::Solid, Motif::Line, Motif::Lotus, Motif::Turban, Motif::Seated] {
+        for m in [Motif::Solid, Motif::Line, Motif::Lotus, Motif::Turban, Motif::Seated, Motif::Banner, Motif::Garland] {
             let (w, h, inner) = vector_parts(m).unwrap();
             assert!(w > 10.0 && h > 10.0, "{m:?}");
             assert!(inner.starts_with("<g") && inner.contains("<path"));
-            assert!(tinted(inner, "#123456", 0.5).contains("#123456"));
+            if m != Motif::Banner {
+                assert!(tinted(inner, "#123456", 0.5).contains("#123456"));
+            }
         }
         assert!(vector_parts(Motif::Painting).is_none());
         assert!(emblem_uri(Motif::Leaf, "#000").starts_with("data:image/webp;base64,"));
