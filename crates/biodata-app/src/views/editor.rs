@@ -6,7 +6,8 @@ use crate::state::{AppState, Dialog};
 use biodata_core::labels::labels;
 use biodata_core::suggestions as sg;
 use biodata_core::translit;
-use biodata_core::{completeness, validate, FontSize, Gender, Invocation, Language, PaperSize, Severity};
+use biodata_core::design::art_preview_uri;
+use biodata_core::{completeness, validate, Art, ColorTheme, FontSize, Gender, Invocation, Language, PaperSize, Severity};
 use dioxus::prelude::*;
 
 // Text field bound to a path on the `Biodata` signal: (state, English label, printed label, path…)
@@ -135,6 +136,62 @@ pub fn Editor() -> Element {
                     onchange: move |e| st.bio.write().settings.artwork = e.checked(),
                 }
                 span { "Deity artwork (hidden automatically for Ik Onkar and Bismillah)" }
+            }
+        }
+
+        Card { title: "Colours & Ganesha artwork", open: true,
+            div { class: "full",
+                p { class: "sub", "Colour theme (applies to any template)" }
+                div { class: "swatches",
+                    for th in ColorTheme::ALL {
+                        button {
+                            key: "{th.label()}",
+                            class: if s.theme == th { "sw on" } else { "sw" },
+                            title: "{th.label()}",
+                            aria_label: "{th.label()}",
+                            style: "background:{th.swatch()}",
+                            onclick: move |_| st.bio.write().settings.theme = th,
+                            if th == ColorTheme::Original { "★" }
+                        }
+                    }
+                }
+                p { class: "hint", "{s.theme.label()}" }
+            }
+            div { class: "full",
+                p { class: "sub", "Ganesha image at the top" }
+                div { class: "artgrid",
+                    for a in Art::ALL {
+                        button {
+                            key: "e-{a.label()}",
+                            class: if s.emblem_art == a { "art on" } else { "art" },
+                            onclick: move |_| st.bio.write().settings.emblem_art = a,
+                            if let Some(u) = art_preview_uri(a) {
+                                img { src: "{u}", alt: "" }
+                            } else {
+                                span { class: "none", if a == Art::None { "∅" } else { "★" } }
+                            }
+                            span { "{a.label()}" }
+                        }
+                    }
+                }
+            }
+            div { class: "full",
+                p { class: "sub", "Faint Ganesha behind the text" }
+                div { class: "artgrid",
+                    for a in Art::ALL.into_iter().filter(|a| a.is_vector()) {
+                        button {
+                            key: "w-{a.label()}",
+                            class: if s.watermark_art == a { "art on" } else { "art" },
+                            onclick: move |_| st.bio.write().settings.watermark_art = a,
+                            if let Some(u) = art_preview_uri(a) {
+                                img { src: "{u}", alt: "" }
+                            } else {
+                                span { class: "none", if a == Art::None { "∅" } else { "★" } }
+                            }
+                            span { "{a.label()}" }
+                        }
+                    }
+                }
             }
         }
 

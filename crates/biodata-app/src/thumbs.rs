@@ -28,6 +28,10 @@ fn pair(t: TemplateKind) -> (&'static [u8], &'static [u8]) {
         ClassicRed => pair!("classic-red"),
         FestiveBanner => pair!("festive-banner"),
         MarigoldGarland => pair!("marigold-garland"),
+        RoyalPurple => pair!("royal-purple"),
+        Sandalwood => pair!("sandalwood"),
+        PeacockTeal => pair!("peacock-teal"),
+        SunriseSaffron => pair!("sunrise-saffron"),
     }
 }
 

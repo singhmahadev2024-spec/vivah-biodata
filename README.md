@@ -18,8 +18,9 @@ crates/
   (machine-assisted – native-speaker review welcome; see `labels_more.rs`); Santali and Manipuri print English
   field names but accept values in Ol Chiki / Meitei Mayek. Optional *phonetic typing* (type `namaste ` → नमस्ते)
   for Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada and Malayalam.
-- 13 designs × with/without photo (Royal, Traditional, Floral, Modern, Regional, Minimal), browsable by category in the template gallery. Backgrounds are vector
+- 17 designs × 9 colour themes × with/without photo (Royal, Traditional, Floral, Modern, Regional, Minimal), browsable by category in the template gallery. Backgrounds are vector
   artwork traced from the supplied Ganesha images (sharp at any print size), frames and watermarks repeat on every page.
+- Pick any Ganesha artwork (7 images) separately for the page top and the faint watermark, independent of the template.
 - Every field is printed on its own line, grouped by section (Personal, Horoscope, Education, Family, Contact);
   rows never split across pages and the on-screen preview paginates exactly like the PDF.
 - Save & share: Print/PDF, standalone HTML, JSON backup, plain text, copy, WhatsApp, system share, email,

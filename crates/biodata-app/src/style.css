@@ -113,3 +113,15 @@ ul.lib li{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px so
 .li-main b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:860px){.btn{padding:7px 9px;font-size:.82rem}.topbar{gap:6px;padding:8px 10px}.brand{width:100%}}
 .btn:disabled{opacity:.35;cursor:default}
+
+.sub{margin:6px 0;font-weight:600;color:var(--maroon);font-size:.85rem}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
+.sw{width:38px;height:38px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer;color:#fff;font-size:1rem}
+.sw:hover{transform:scale(1.08)}
+.sw.on{box-shadow:0 0 0 3px var(--gold)}
+.artgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.art{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font-size:.72rem;color:var(--muted)}
+.art img{width:52px;height:52px;object-fit:contain}
+.art .none{width:52px;height:52px;display:grid;place-items:center;font-size:1.4rem;color:var(--muted)}
+.art:hover{border-color:var(--gold);background:#fffdf4}
+.art.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold);color:var(--maroon);font-weight:600}

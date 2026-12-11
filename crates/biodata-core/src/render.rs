@@ -7,7 +7,7 @@
 
 use crate::date::Date;
 use crate::assets;
-use crate::design::{design, page_tile, Design};
+use crate::design::{page_tile, resolve, Design};
 use crate::labels::{labels, Labels};
 use crate::model::{Biodata, Gender, Invocation, Script};
 
@@ -383,7 +383,7 @@ pub fn render_html(b: &Biodata, today: Option<&Date>) -> String {
     let lang = b.settings.language;
     let script = lang.script();
     let l = labels(lang);
-    let d = design(b.settings.template);
+    let d = resolve(&b.settings);
     let p = &b.personal;
     let artwork = artwork_allowed(b);
     let name = p.full_name.trim();
@@ -513,6 +513,30 @@ mod tests {
     }
 
     #[test]
+    fn theme_and_art_choices_change_output() {
+        use crate::model::{Art, ColorTheme};
+        let base = render_html(&sample(), None);
+        let mut b = sample();
+        b.settings.theme = ColorTheme::Purple;
+        let themed = render_html(&b, None);
+        assert_ne!(base, themed);
+        assert!(themed.contains("#5b2a86") || themed.contains("#3f1d63"));
+        for t in TemplateKind::ALL {
+            for th in ColorTheme::ALL {
+                let mut b = sample();
+                b.settings.template = t;
+                b.settings.theme = th;
+                assert!(render_html(&b, None).contains("</html>"));
+            }
+        }
+        let mut b = sample();
+        b.settings.emblem_art = Art::None;
+        assert!(!render_html(&b, None).contains("class=\"emblem\""));
+        b.settings.emblem_art = Art::Painting;
+        assert!(render_html(&b, None).contains("class=\"emblem\""));
+    }
+
+    #[test]
     fn letter_paper_sets_page_size() {
         let mut b = sample();
         b.settings.paper = crate::model::PaperSize::Letter;
@@ -568,7 +592,7 @@ mod tests {
                 assert!(h.starts_with("<!DOCTYPE html>"));
                 assert!(h.ends_with("</html>"));
                 assert!(h.contains(&format!("lang=\"{}\"", lang.code())));
-                assert!(h.contains(design(t).accent));
+                assert!(h.contains(crate::design::design(t).accent));
                 assert!(h.contains("Ananya Verma"));
             }
         }

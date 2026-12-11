@@ -3,7 +3,7 @@
 //! down the page, so the border and watermark appear on every printed page.
 
 use crate::assets::{self, Motif};
-use crate::model::TemplateKind;
+use crate::model::{Art, ColorTheme, Settings, TemplateKind};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Heading {
@@ -263,6 +263,68 @@ pub fn design(t: TemplateKind) -> Design {
             watermark: Some((Motif::Lotus, "#c39f52", 0.09, 140.0)),
             ..base
         },
+        RoyalPurple => Design {
+            paper: "#3f1d63",
+            paper_style: Paper::Vignette("#4e2678", "#2f1349"),
+            desk: "#241230",
+            text: "#fbf3ff",
+            label: "#ecd28a",
+            title: "#e7c35f",
+            accent: "#c99a2e",
+            h_fg: "#e7c35f",
+            heading: Heading::Caps,
+            frame: Frame::Band("#c99a2e"),
+            watermark: Some((Motif::Lotus, "#e7c35f", 0.07, 140.0)),
+            emblem: Some((Motif::Turban, "#e7c35f", 24.0)),
+            serif: true,
+            ..base
+        },
+        Sandalwood => Design {
+            paper: "#f6ead3",
+            paper_style: Paper::Wash("#fbf3e3", "#ecd9b4"),
+            desk: "#e0d3b9",
+            text: "#3a2a18",
+            label: "#7a5326",
+            title: "#8a5a22",
+            accent: "#a9793a",
+            h_fg: "#8a5a22",
+            heading: Heading::Centre,
+            frame: Frame::ThinDouble("#a9793a", "#caa56b"),
+            watermark: Some((Motif::Seated, "#a9793a", 0.10, 120.0)),
+            emblem: Some((Motif::Lotus, "#a9793a", 22.0)),
+            serif: true,
+            ..base
+        },
+        PeacockTeal => Design {
+            paper: "#f3fbfa",
+            paper_style: Paper::Wash("#fafefd", "#cfeae7"),
+            desk: "#d6e6e4",
+            text: "#17302f",
+            label: "#0e5a62",
+            title: "#0e6b73",
+            accent: "#d98a1f",
+            h_fg: "#ffffff",
+            h_bg: "#0e6b73",
+            heading: Heading::Bar,
+            frame: Frame::ThinDouble("#0e6b73", "#d98a1f"),
+            watermark: Some((Motif::Lotus, "#0e6b73", 0.08, 140.0)),
+            emblem: Some((Motif::Solid, "#0e6b73", 22.0)),
+            ..base
+        },
+        SunriseSaffron => Design {
+            paper: "#fff1d6",
+            paper_style: Paper::Wash("#fffaf0", "#fcd9a0"),
+            desk: "#ecd9b5",
+            text: "#3d2208",
+            label: "#a2400a",
+            title: "#b8470d",
+            accent: "#e8730c",
+            h_fg: "#a2400a",
+            heading: Heading::Left,
+            frame: Frame::Corners("#e8730c", 1.1),
+            emblem: Some((Motif::Painting, "#000", 26.0)),
+            ..base
+        },
         ClassicRed => Design {
             paper: "#ffffff",
             desk: "#eceaea",
@@ -423,4 +485,145 @@ pub fn page_tile(d: &Design, artwork: bool) -> String {
         frame_svg(d.frame)
     );
     format!("url(\"{}\")", assets::svg_data_uri(&svg))
+}
+
+struct Palette {
+    deep: &'static str,
+    accent: &'static str,
+    lt_paper: &'static str,
+    lt_a: &'static str,
+    lt_b: &'static str,
+    dk_paper: &'static str,
+    dk_a: &'static str,
+    dk_b: &'static str,
+    dk_light: &'static str,
+}
+
+fn palette(t: ColorTheme) -> Option<Palette> {
+    let p = |deep, accent, lt_paper, lt_a, lt_b, dk_paper, dk_a, dk_b, dk_light| {
+        Some(Palette { deep, accent, lt_paper, lt_a, lt_b, dk_paper, dk_a, dk_b, dk_light })
+    };
+    match t {
+        ColorTheme::Original => None,
+        ColorTheme::Maroon => p("#7a1f2e", "#c99a2e", "#fff6f2", "#fffaf7", "#f3d3d0", "#5f1325", "#701a2e", "#4e0e1d", "#f2b45a"),
+        ColorTheme::Saffron => p("#c2410c", "#f59e0b", "#fff6e3", "#fffaf0", "#fde1b0", "#7c2d12", "#92400e", "#5f2209", "#fcd34d"),
+        ColorTheme::Emerald => p("#0f5132", "#b8860b", "#f6faf0", "#fbfdf6", "#d6e8cf", "#0b3d26", "#0f5132", "#072a1a", "#e6c565"),
+        ColorTheme::RoyalBlue => p("#1f2a4a", "#c99a2e", "#f7f9ff", "#ffffff", "#d6def3", "#14213d", "#1b2d54", "#0d1630", "#e0b94e"),
+        ColorTheme::Rose => p("#9d3050", "#d4a24c", "#fff1f2", "#fff7f7", "#f6c6cf", "#6b1a35", "#7d2342", "#52122a", "#f5c28a"),
+        ColorTheme::Purple => p("#5b2a86", "#c99a2e", "#f8f2fc", "#fcf8ff", "#e2d0f2", "#3f1d63", "#4e2678", "#2f1349", "#e7c35f"),
+        ColorTheme::Teal => p("#0e6b73", "#e07a1f", "#f0fafa", "#f8fdfd", "#c5e6e6", "#08454b", "#0c565d", "#05343a", "#f0b36a"),
+        ColorTheme::Charcoal => p("#2b2b2b", "#9a7b2f", "#fafafa", "#ffffff", "#e4e4e4", "#1e1e24", "#2a2a33", "#15151a", "#d9b85c"),
+    }
+}
+
+/// Perceived brightness 0..1 of `#rrggbb`.
+fn luminance(hex: &str) -> f32 {
+    let h = hex.trim_start_matches('#');
+    if h.len() != 6 {
+        return 1.0;
+    }
+    let c = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).unwrap_or(255) as f32 / 255.0;
+    0.299 * c(0) + 0.587 * c(2) + 0.114 * c(4)
+}
+
+fn apply_theme(mut d: Design, t: ColorTheme) -> Design {
+    let Some(p) = palette(t) else { return d };
+    let dark = luminance(d.paper) < 0.35;
+    if dark {
+        d.paper = p.dk_paper;
+        d.paper_style = Paper::Vignette(p.dk_a, p.dk_b);
+        d.label = p.dk_light;
+        d.title = p.dk_light;
+        d.h_fg = p.dk_light;
+        d.accent = p.accent;
+        d.frame = Frame::Band(p.accent);
+    } else {
+        let washed = !matches!(d.paper_style, Paper::Flat) || d.paper != "#ffffff";
+        d.paper = p.lt_paper;
+        d.paper_style = if washed { Paper::Wash(p.lt_a, p.lt_b) } else { Paper::Flat };
+        if washed {
+            d.paper = p.lt_paper;
+        }
+        d.label = p.deep;
+        d.title = p.deep;
+        d.accent = p.accent;
+        if d.h_bg != "transparent" {
+            d.h_bg = p.deep;
+            d.h_fg = "#ffffff";
+        } else {
+            d.h_fg = p.deep;
+        }
+        d.frame = match d.frame {
+            Frame::None => Frame::None,
+            Frame::Thin(_) => Frame::Thin(p.deep),
+            Frame::ThinDouble(..) => Frame::ThinDouble(p.deep, p.accent),
+            Frame::Diamond(..) => Frame::Diamond(p.deep, p.accent),
+            Frame::Corners(_, s) => Frame::Corners(p.deep, s),
+            Frame::NavyDiamonds(..) => Frame::NavyDiamonds(p.deep, p.accent),
+            Frame::Tiles(..) => Frame::Tiles(p.deep, p.accent, p.dk_light),
+            Frame::Band(_) => Frame::Band(p.accent),
+            Frame::Garland(..) => Frame::Garland(p.accent, p.dk_light),
+        };
+    }
+    let tint = if dark { p.dk_light } else { p.deep };
+    if let Some((m, c, h)) = d.emblem {
+        if c != "#000" {
+            d.emblem = Some((m, tint, h));
+        }
+    }
+    if let Some((m, _, o, w)) = d.watermark {
+        d.watermark = Some((m, if dark { p.dk_light } else { p.accent }, o, w));
+    }
+    d
+}
+
+fn art_motif(a: Art) -> Option<Motif> {
+    match a {
+        Art::Template | Art::None => None,
+        Art::Solid => Some(Motif::Solid),
+        Art::Line => Some(Motif::Line),
+        Art::Lotus => Some(Motif::Lotus),
+        Art::Turban => Some(Motif::Turban),
+        Art::Seated => Some(Motif::Seated),
+        Art::Painting => Some(Motif::Painting),
+        Art::Leaf => Some(Motif::Leaf),
+    }
+}
+
+/// The template's design with the user's colour theme and Ganesha choices applied.
+pub fn resolve(s: &Settings) -> Design {
+    let mut d = apply_theme(design(s.template), s.theme);
+    let dark = luminance(d.paper) < 0.35;
+    let ink = if dark || luminance(d.title) < 0.6 { d.title } else { d.accent };
+    match s.emblem_art {
+        Art::Template => {}
+        Art::None => d.emblem = None,
+        a => {
+            if let Some(m) = art_motif(a) {
+                let h = match m {
+                    Motif::Leaf => 28.0,
+                    Motif::Painting => 26.0,
+                    Motif::Seated => 20.0,
+                    _ => 24.0,
+                };
+                d.emblem = Some((m, ink, h));
+            }
+        }
+    }
+    match s.watermark_art {
+        Art::Template => {}
+        Art::None => d.watermark = None,
+        a if a.is_vector() => {
+            if let Some(m) = art_motif(a) {
+                d.watermark = Some((m, if dark { d.title } else { d.accent }, 0.09, 135.0));
+            }
+        }
+        _ => {}
+    }
+    d
+}
+
+/// Preview image (data URI) of a Ganesha artwork, tinted for a light page.
+pub fn art_preview_uri(a: Art) -> Option<String> {
+    art_motif(a).map(|m| assets::emblem_uri(m, "#7a1f2e"))
 }

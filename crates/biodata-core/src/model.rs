@@ -227,10 +227,18 @@ pub enum TemplateKind {
     FestiveBanner,
     /// Cream page with hanging marigold strands.
     MarigoldGarland,
+    /// Deep royal purple with gold band.
+    RoyalPurple,
+    /// Warm sandalwood cream with a double rule and corners.
+    Sandalwood,
+    /// Peacock teal with a fine double border and lotus watermark.
+    PeacockTeal,
+    /// Sunrise saffron wash with scroll corners and the painted Ganesha.
+    SunriseSaffron,
 }
 
 impl TemplateKind {
-    pub const ALL: [TemplateKind; 13] = [
+    pub const ALL: [TemplateKind; 17] = [
         TemplateKind::RoyalMaroon,
         TemplateKind::HeritageParchment,
         TemplateKind::SaffronMarigold,
@@ -244,6 +252,10 @@ impl TemplateKind {
         TemplateKind::TurquoiseTile,
         TemplateKind::ClassicRed,
         TemplateKind::ClassicMinimal,
+        TemplateKind::RoyalPurple,
+        TemplateKind::Sandalwood,
+        TemplateKind::PeacockTeal,
+        TemplateKind::SunriseSaffron,
     ];
 
     pub fn label(self) -> &'static str {
@@ -261,20 +273,30 @@ impl TemplateKind {
             TemplateKind::ClassicRed => "Classic Red",
             TemplateKind::FestiveBanner => "Festive Banner",
             TemplateKind::MarigoldGarland => "Marigold Garland",
+            TemplateKind::RoyalPurple => "Royal Purple",
+            TemplateKind::Sandalwood => "Sandalwood",
+            TemplateKind::PeacockTeal => "Peacock Teal",
+            TemplateKind::SunriseSaffron => "Sunrise Saffron",
         }
     }
 
     pub fn category(self) -> Category {
         match self {
-            TemplateKind::RoyalMaroon | TemplateKind::IvoryGold => Category::Royal,
+            TemplateKind::RoyalMaroon | TemplateKind::IvoryGold | TemplateKind::RoyalPurple => {
+                Category::Royal
+            }
             TemplateKind::NavyGold => Category::Modern,
             TemplateKind::HeritageParchment
             | TemplateKind::SaffronMarigold
-            | TemplateKind::FestiveBanner => Category::Traditional,
+            | TemplateKind::FestiveBanner
+            | TemplateKind::Sandalwood
+            | TemplateKind::SunriseSaffron => Category::Traditional,
             TemplateKind::RoseBlossom
             | TemplateKind::BlushOrnate
             | TemplateKind::MarigoldGarland => Category::Floral,
-            TemplateKind::EmeraldTemple | TemplateKind::TurquoiseTile => Category::Regional,
+            TemplateKind::EmeraldTemple
+            | TemplateKind::TurquoiseTile
+            | TemplateKind::PeacockTeal => Category::Regional,
             TemplateKind::ClassicRed | TemplateKind::ClassicMinimal => Category::Minimal,
         }
     }
@@ -295,7 +317,115 @@ impl TemplateKind {
             TemplateKind::ClassicRed => "classic-red",
             TemplateKind::FestiveBanner => "festive-banner",
             TemplateKind::MarigoldGarland => "marigold-garland",
+            TemplateKind::RoyalPurple => "royal-purple",
+            TemplateKind::Sandalwood => "sandalwood",
+            TemplateKind::PeacockTeal => "peacock-teal",
+            TemplateKind::SunriseSaffron => "sunrise-saffron",
         }
+    }
+}
+
+/// Colour scheme applied over any template.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ColorTheme {
+    /// The template's own colours.
+    #[default]
+    Original,
+    Maroon,
+    Saffron,
+    Emerald,
+    RoyalBlue,
+    Rose,
+    Purple,
+    Teal,
+    Charcoal,
+}
+
+impl ColorTheme {
+    pub const ALL: [ColorTheme; 9] = [
+        ColorTheme::Original,
+        ColorTheme::Maroon,
+        ColorTheme::Saffron,
+        ColorTheme::Emerald,
+        ColorTheme::RoyalBlue,
+        ColorTheme::Rose,
+        ColorTheme::Purple,
+        ColorTheme::Teal,
+        ColorTheme::Charcoal,
+    ];
+    pub fn label(self) -> &'static str {
+        match self {
+            ColorTheme::Original => "Template colours",
+            ColorTheme::Maroon => "Maroon",
+            ColorTheme::Saffron => "Saffron",
+            ColorTheme::Emerald => "Emerald",
+            ColorTheme::RoyalBlue => "Royal blue",
+            ColorTheme::Rose => "Rose",
+            ColorTheme::Purple => "Purple",
+            ColorTheme::Teal => "Teal",
+            ColorTheme::Charcoal => "Charcoal",
+        }
+    }
+    /// Swatch colour for pickers.
+    pub fn swatch(self) -> &'static str {
+        match self {
+            ColorTheme::Original => "#d9a441",
+            ColorTheme::Maroon => "#7a1f2e",
+            ColorTheme::Saffron => "#e8730c",
+            ColorTheme::Emerald => "#0f5132",
+            ColorTheme::RoyalBlue => "#1f2a4a",
+            ColorTheme::Rose => "#c2456a",
+            ColorTheme::Purple => "#5b2a86",
+            ColorTheme::Teal => "#0e6b73",
+            ColorTheme::Charcoal => "#2b2b2b",
+        }
+    }
+}
+
+/// Which Ganesha artwork to show (emblem at the top, or faint watermark).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Art {
+    /// Whatever the template uses.
+    #[default]
+    Template,
+    None,
+    Solid,
+    Line,
+    Lotus,
+    Turban,
+    Seated,
+    Painting,
+    Leaf,
+}
+
+impl Art {
+    pub const ALL: [Art; 9] = [
+        Art::Template,
+        Art::None,
+        Art::Solid,
+        Art::Line,
+        Art::Lotus,
+        Art::Turban,
+        Art::Seated,
+        Art::Painting,
+        Art::Leaf,
+    ];
+    pub fn label(self) -> &'static str {
+        match self {
+            Art::Template => "Template default",
+            Art::None => "None",
+            Art::Solid => "Ornate",
+            Art::Line => "Line art",
+            Art::Lotus => "On lotus",
+            Art::Turban => "Turbaned",
+            Art::Seated => "Seated",
+            Art::Painting => "Painting",
+            Art::Leaf => "Banyan leaf",
+        }
+    }
+    /// Only vector art can be used as a faint page watermark.
+    pub fn is_vector(self) -> bool {
+        !matches!(self, Art::Painting | Art::Leaf)
     }
 }
 
@@ -453,6 +583,11 @@ pub struct Settings {
     pub paper: PaperSize,
     /// Show the deity artwork (emblem and watermark) of the template.
     pub artwork: bool,
+    pub theme: ColorTheme,
+    /// Ganesha image at the top of the page.
+    pub emblem_art: Art,
+    /// Faint Ganesha behind the text.
+    pub watermark_art: Art,
     pub invocation: Invocation,
     pub custom_invocation: String,
 }
@@ -466,6 +601,9 @@ impl Default for Settings {
             font_size: FontSize::Medium,
             paper: PaperSize::A4,
             artwork: true,
+            theme: ColorTheme::Original,
+            emblem_art: Art::Template,
+            watermark_art: Art::Template,
             invocation: Invocation::Ganesha,
             custom_invocation: String::new(),
         }
