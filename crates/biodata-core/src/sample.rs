@@ -25,6 +25,7 @@ pub fn sample() -> Biodata {
         mother_tongue: "Hindi".into(),
         diet: "Vegetarian".into(),
         physical_status: "Normal".into(),
+        maternal_gotra: "Bharadwaj".into(),
         photo: None,
     };
     b.horoscope = Horoscope {
@@ -34,6 +35,9 @@ pub fn sample() -> Biodata {
         manglik: "No".into(),
         gan: "Rakshas".into(),
         nadi: "Antya".into(),
+        varna: "Kshatriya".into(),
+        kuldevta: "Durga Mata".into(),
+        devak: String::new(),
     };
     b.education = Education {
         qualification: "M.Tech (Computer Science)".into(),
@@ -57,11 +61,14 @@ pub fn sample() -> Biodata {
         native_place: "Lucknow".into(),
         maternal_uncle: "Shri Anil Saxena, Kanpur".into(),
         about_family: "A close-knit, well-educated family settled in Lucknow.".into(),
+        relatives: "Saxena (Kanpur), Srivastava (Delhi), Mathur (Jaipur)".into(),
     };
     b.contact = Contact {
         contact_person: "Rakesh Verma (Father)".into(),
         mobile: "+91 98765 43210".into(),
         alt_mobile: String::new(),
+        whatsapp: "+91 98765 43210".into(),
+        relation: "Father".into(),
         email: "family@example.com".into(),
         address: "12, Example Colony, Gomti Nagar, Lucknow – 226010".into(),
     };

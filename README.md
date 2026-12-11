@@ -1,6 +1,6 @@
 # Vivah – Matrimonial Biodata Maker (Rust)
 
-Create a professional, traditional Indian matrimonial biodata in **English or Hindi**,
+Create a professional, traditional Indian matrimonial biodata in **English or any of the 22 scheduled Indian languages**,
 preview it live, and print it or save it as an A4 PDF. One Rust codebase produces a
 **website**, a **desktop app** (Windows / macOS / Linux) and an **Android app**.
 
@@ -15,7 +15,17 @@ crates/
 - Traditional layout: invocation at the top (Shri Ganeshaya Namah, Shri Ram, Lakshmi Narayan, Om,
   Ik Onkar, Bismillah, or your own text), photograph beside the details, decorative frame.
 - Four templates: Royal Maroon & Gold, Saffron Marigold, Emerald Temple, Classic Minimal.
-- English and Hindi (Devanagari) headings and labels; field values can be typed in any script.
+- 23 languages (English + all 22 scheduled languages). Printed field names are translated for 19 of them
+  (machine-assisted – native-speaker review welcome; see `labels_more.rs`); Santali and Manipuri print English
+  field names but accept values in Ol Chiki / Meitei Mayek. Optional *phonetic typing* (type `namaste ` → नमस्ते)
+  for Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada and Malayalam.
+- 11 designs × with/without photo, browsable by category in the template gallery. Backgrounds are vector
+  artwork traced from the supplied Ganesha images (sharp at any print size), frames and watermarks repeat on every page.
+- Every field is printed on its own line, grouped by section (Personal, Horoscope, Education, Family, Contact);
+  rows never split across pages and the on-screen preview paginates exactly like the PDF.
+- Save & share: Print/PDF, standalone HTML, JSON backup, plain text, copy, WhatsApp, system share, email,
+  plus a local library of several biodatas.
+- Layered code: `biodata-core` (domain) → `state` (view-model) → `platform` (the only JS/host adapters) → `views`.
 - Sections: personal, horoscope (rashi, nakshatra, charan, manglik, gan, nadi), education & profession,
   family (including maternal uncle), partner expectations, contact, plus your own extra rows.
 - Photo upload with automatic downscaling; the photo never leaves the device.
@@ -104,3 +114,10 @@ run by a person yet**, so expect a first pass of testing on each. Known points t
 - New template: add a variant to `TemplateKind` and a `Theme` in `render.rs`.
 - New language: add a `Labels` table in `labels.rs` and a `Language` variant.
 - New field: add it to `model.rs`, a row in `render_html`, and an input in `main.rs`.
+
+## Licence
+
+Source code is dual-licensed under **MIT OR GPL-3.0-only** – use either; see `LICENSE-MIT` and `LICENSE-GPL-3.0`.
+The deity artwork in `assets/` was supplied by the project owner and is **not** covered by those licences
+(see `NOTICE`); replace it with artwork you hold rights to before commercial redistribution.
+`tools/process_assets.py` rebuilds the motifs and `tools/gen_thumbnails.sh` the gallery thumbnails.

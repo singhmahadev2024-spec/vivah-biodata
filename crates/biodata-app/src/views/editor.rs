@@ -1,0 +1,302 @@
+//! The data-entry forms.
+
+use super::widgets::{Card, Select, TextField};
+use crate::platform;
+use crate::state::{AppState, Dialog};
+use biodata_core::labels::labels;
+use biodata_core::suggestions as sg;
+use biodata_core::translit;
+use biodata_core::{completeness, validate, FontSize, Gender, Invocation, Language, Severity};
+use dioxus::prelude::*;
+
+// Text field bound to a path on the `Biodata` signal: (state, English label, printed label, path…)
+macro_rules! f {
+    ($st:ident, $label:expr, $native:expr, $($path:tt)+) => {
+        rsx! { TextField {
+            label: $label,
+            native: $native,
+            value: $st.bio.read().$($path)+.clone(),
+            oninput: move |v: String| { $st.bio.write().$($path)+ = v; },
+        } }
+    };
+}
+macro_rules! fl {
+    ($st:ident, $label:expr, $native:expr, $list:expr, $($path:tt)+) => {
+        rsx! { TextField {
+            label: $label,
+            native: $native,
+            list: $list,
+            value: $st.bio.read().$($path)+.clone(),
+            oninput: move |v: String| { $st.bio.write().$($path)+ = v; },
+        } }
+    };
+}
+macro_rules! fm {
+    ($st:ident, $label:expr, $native:expr, $($path:tt)+) => {
+        rsx! { TextField {
+            label: $label,
+            native: $native,
+            multiline: true,
+            full: true,
+            value: $st.bio.read().$($path)+.clone(),
+            oninput: move |v: String| { $st.bio.write().$($path)+ = v; },
+        } }
+    };
+}
+
+#[component]
+pub fn Editor() -> Element {
+    let mut st = use_context::<AppState>();
+    let l = labels(st.language());
+
+    let issues = use_memo(move || match *st.today.read() {
+        Some(t) => validate(&st.bio.read(), &t),
+        None => Vec::new(),
+    });
+    let issue_list = issues.read().clone();
+    let (done, total) = completeness(&st.bio.read());
+    let pct = done * 100 / total;
+
+    let s = st.bio.read().settings.clone();
+    let lang_idx = Language::ALL.iter().position(|x| *x == s.language).unwrap_or(0);
+    let inv_idx = Invocation::ALL.iter().position(|x| *x == s.invocation).unwrap_or(0);
+    let fs_idx = FontSize::ALL.iter().position(|x| *x == s.font_size).unwrap_or(1);
+    let gen_idx = Gender::ALL
+        .iter()
+        .position(|x| *x == st.bio.read().personal.gender)
+        .unwrap_or(0);
+    let photo = st.bio.read().personal.photo.clone();
+    let has_photo = photo.is_some();
+    let photo_src = photo.unwrap_or_default();
+    let extras = st.bio.read().extra.clone();
+    let can_type = translit::supports(s.language.script());
+    let native_labels = s.language.has_native_labels();
+    let photo_mode = if s.with_photo { "with photo" } else { "no photo" };
+
+    rsx! {
+        div { class: "meter", title: "{done} of {total} key fields filled",
+            div { class: "bar", style: "width:{pct}%" }
+            span { "Profile {pct}% complete" }
+        }
+
+        Card { title: "Design & language", open: true,
+            Select {
+                label: "Biodata language",
+                value: lang_idx,
+                options: Language::ALL.iter().map(|x| x.label()).collect::<Vec<_>>(),
+                onchange: move |i: usize| st.bio.write().settings.language = Language::ALL[i],
+                full: true,
+            }
+            if !native_labels && s.language != Language::English {
+                p { class: "hint full", "Printed field names for this language are shown in English for now; you can still type every value in its own script." }
+            }
+            if can_type {
+                label { class: "check full",
+                    input {
+                        r#type: "checkbox",
+                        checked: *st.phonetic.read(),
+                        onchange: move |e| st.phonetic.set(e.checked()),
+                    }
+                    span { "Phonetic typing – type English letters, get {s.language.label()} (e.g. “namaste ”)" }
+                }
+            }
+            button {
+                class: "btn dark full",
+                onclick: move |_| st.dialog.set(Dialog::Templates),
+                "🎨 Template: {s.template.label()} · {photo_mode} — change…"
+            }
+            Select {
+                label: "Invocation (top of page)",
+                value: inv_idx,
+                options: Invocation::ALL.iter().map(|x| x.label()).collect::<Vec<_>>(),
+                onchange: move |i: usize| st.bio.write().settings.invocation = Invocation::ALL[i],
+            }
+            Select {
+                label: "Text size",
+                value: fs_idx,
+                options: FontSize::ALL.iter().map(|x| x.label()).collect::<Vec<_>>(),
+                onchange: move |i: usize| st.bio.write().settings.font_size = FontSize::ALL[i],
+            }
+            if s.invocation == Invocation::Custom {
+                {f!(st, "Custom invocation text", "", settings.custom_invocation)}
+            }
+            label { class: "check full",
+                input {
+                    r#type: "checkbox",
+                    checked: s.artwork,
+                    onchange: move |e| st.bio.write().settings.artwork = e.checked(),
+                }
+                span { "Deity artwork (hidden automatically for Ik Onkar and Bismillah)" }
+            }
+        }
+
+        if !issue_list.is_empty() {
+            details { class: "card", open: true,
+                summary { "Checks ({issue_list.len()})" }
+                ul { class: "issues",
+                    for (i, it) in issue_list.iter().enumerate() {
+                        li { key: "{i}", class: if it.severity == Severity::Error { "error" } else { "" }, "{it.message}" }
+                    }
+                }
+            }
+        }
+
+        Card { title: "Personal details", open: true,
+            div { class: "photo-row full",
+                if has_photo {
+                    img { class: "photo-thumb", src: "{photo_src}", alt: "Photograph" }
+                } else {
+                    div { class: "photo-empty", "No photo" }
+                }
+                div {
+                    button {
+                        class: "btn dark",
+                        onclick: move |_| {
+                            spawn(async move {
+                                if let Some(p) = platform::pick_photo().await {
+                                    st.bio.write().personal.photo = Some(p);
+                                }
+                            });
+                        },
+                        if has_photo { "Change photo" } else { "Add photo" }
+                    }
+                    if has_photo {
+                        button {
+                            class: "btn dark",
+                            style: "margin-left:6px",
+                            onclick: move |_| st.bio.write().personal.photo = None,
+                            "Remove"
+                        }
+                    }
+                    p { class: "hint", "Photos stay on your device and are resized automatically." }
+                }
+            }
+            div { class: "full", {f!(st, "Full name", l.name, personal.full_name)} }
+            Select {
+                label: "Gender",
+                value: gen_idx,
+                options: Gender::ALL.iter().map(|x| x.label()).collect::<Vec<_>>(),
+                onchange: move |i: usize| st.bio.write().personal.gender = Gender::ALL[i],
+            }
+            TextField {
+                label: "Date of birth (DD/MM/YYYY)",
+                native: l.dob,
+                placeholder: "14/08/1998",
+                value: st.bio.read().personal.dob.clone(),
+                oninput: move |v: String| st.bio.write().personal.dob = v,
+            }
+            {f!(st, "Time of birth", l.tob, personal.time_of_birth)}
+            {f!(st, "Place of birth", l.pob, personal.place_of_birth)}
+            {f!(st, "Height", l.height, personal.height)}
+            {f!(st, "Weight", l.weight, personal.weight)}
+            {fl!(st, "Complexion", l.complexion, sg::COMPLEXION, personal.complexion)}
+            {fl!(st, "Body type", l.body_type, sg::BODY_TYPE, personal.body_type)}
+            {fl!(st, "Blood group", l.blood_group, sg::BLOOD_GROUP, personal.blood_group)}
+            {fl!(st, "Marital status", l.marital_status, sg::MARITAL_STATUS, personal.marital_status)}
+            {fl!(st, "Religion", l.religion, sg::RELIGION, personal.religion)}
+            {f!(st, "Caste", l.caste, personal.caste)}
+            {f!(st, "Sub-caste", l.sub_caste, personal.sub_caste)}
+            {f!(st, "Gotra", l.gotra, personal.gotra)}
+            {f!(st, "Maternal gotra (Nanihal)", l.maternal_gotra, personal.maternal_gotra)}
+            {fl!(st, "Mother tongue", l.mother_tongue, sg::MOTHER_TONGUE, personal.mother_tongue)}
+            {fl!(st, "Diet", l.diet, sg::DIET, personal.diet)}
+            {fl!(st, "Physical status", l.physical_status, sg::PHYSICAL_STATUS, personal.physical_status)}
+        }
+
+        Card { title: "About me",
+            {fm!(st, "A few lines about yourself", l.about_me, about.about_me)}
+        }
+
+        Card { title: "Horoscope (Kundali)",
+            {fl!(st, "Rashi", l.rashi, sg::RASHI, horoscope.rashi)}
+            {fl!(st, "Nakshatra", l.nakshatra, sg::NAKSHATRA, horoscope.nakshatra)}
+            {fl!(st, "Charan", l.charan, sg::CHARAN, horoscope.charan)}
+            {fl!(st, "Manglik", l.manglik, sg::MANGLIK, horoscope.manglik)}
+            {fl!(st, "Gan", l.gan, sg::GAN, horoscope.gan)}
+            {fl!(st, "Nadi", l.nadi, sg::NADI, horoscope.nadi)}
+            {f!(st, "Varna", l.varna, horoscope.varna)}
+            {f!(st, "Kuldevta / Kuldevi", l.kuldevta, horoscope.kuldevta)}
+            {f!(st, "Devak", l.devak, horoscope.devak)}
+        }
+
+        Card { title: "Education & profession",
+            {f!(st, "Highest qualification", l.qualification, education.qualification)}
+            {f!(st, "Education details", l.education_details, education.details)}
+            {f!(st, "Occupation", l.occupation, education.occupation)}
+            {f!(st, "Company / organisation", l.company, education.company)}
+            {f!(st, "Designation", l.designation, education.designation)}
+            {f!(st, "Annual income", l.income, education.income)}
+            {f!(st, "Work location", l.work_location, education.work_location)}
+        }
+
+        Card { title: "Family",
+            {f!(st, "Father's name", l.father_name, family.father_name)}
+            {f!(st, "Father's occupation", l.father_occupation, family.father_occupation)}
+            {f!(st, "Mother's name", l.mother_name, family.mother_name)}
+            {f!(st, "Mother's occupation", l.mother_occupation, family.mother_occupation)}
+            {f!(st, "Brother(s)", l.brothers, family.brothers)}
+            {f!(st, "Sister(s)", l.sisters, family.sisters)}
+            {fl!(st, "Family type", l.family_type, sg::FAMILY_TYPE, family.family_type)}
+            {fl!(st, "Family values", l.family_values, sg::FAMILY_VALUES, family.family_values)}
+            {fl!(st, "Family status", l.family_status, sg::FAMILY_STATUS, family.family_status)}
+            {f!(st, "Native place", l.native_place, family.native_place)}
+            div { class: "full", {f!(st, "Maternal uncle (Mama) & place", l.maternal_uncle, family.maternal_uncle)} }
+            {fm!(st, "Relatives (Nate-sambandh)", l.relatives, family.relatives)}
+            {fm!(st, "About family", l.about_family, family.about_family)}
+        }
+
+        Card { title: "Partner expectations",
+            {fm!(st, "What you are looking for", l.expectations, about.expectations)}
+        }
+
+        Card { title: "Contact",
+            {f!(st, "Contact person", l.contact_person, contact.contact_person)}
+            {f!(st, "Relation with candidate", l.contact_relation, contact.relation)}
+            {f!(st, "Mobile", l.mobile, contact.mobile)}
+            {f!(st, "Alternate mobile", l.alt_mobile, contact.alt_mobile)}
+            {f!(st, "WhatsApp", l.whatsapp, contact.whatsapp)}
+            {f!(st, "Email", l.email, contact.email)}
+            {fm!(st, "Address", l.address, contact.address)}
+        }
+
+        Card { title: "Additional details",
+            for (i, x) in extras.iter().enumerate() {
+                div { key: "{i}", class: "row full",
+                    TextField {
+                        label: "Label",
+                        value: x.label.clone(),
+                        oninput: move |v: String| {
+                            if let Some(e) = st.bio.write().extra.get_mut(i) {
+                                e.label = v;
+                            }
+                        },
+                    }
+                    TextField {
+                        label: "Value",
+                        value: x.value.clone(),
+                        oninput: move |v: String| {
+                            if let Some(e) = st.bio.write().extra.get_mut(i) {
+                                e.value = v;
+                            }
+                        },
+                    }
+                    button {
+                        class: "btn dark",
+                        title: "Remove this row",
+                        onclick: move |_| {
+                            st.bio.write().extra.remove(i);
+                        },
+                        "✕"
+                    }
+                }
+            }
+            div { class: "full",
+                button {
+                    class: "btn dark",
+                    onclick: move |_| st.bio.write().extra.push(Default::default()),
+                    "+ Add a row (hobbies, languages known, …)"
+                }
+            }
+        }
+    }
+}

@@ -2,16 +2,20 @@
 //! Contains no UI and no platform code, so it is shared by the web, desktop
 //! and Android builds.
 
+pub mod assets;
 pub mod date;
+pub mod design;
 pub mod labels;
+pub mod labels_more;
 pub mod model;
 pub mod render;
 pub mod sample;
 pub mod suggestions;
+pub mod translit;
 pub mod validate;
 
 pub use date::Date;
 pub use model::*;
-pub use render::{escape_html, render_html, safe_photo};
+pub use render::{escape_html, render_html, render_text, safe_photo};
 pub use sample::sample;
-pub use validate::{validate, Issue, Severity};
+pub use validate::{completeness, validate, Issue, Severity};

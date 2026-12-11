@@ -6,8 +6,10 @@
 //! depend on any font having decorative glyphs.
 
 use crate::date::Date;
+use crate::assets;
+use crate::design::{design, page_tile, Design};
 use crate::labels::{labels, Labels};
-use crate::model::{Biodata, Gender, Language, TemplateKind};
+use crate::model::{Biodata, Gender, Invocation, Script};
 
 /// Escape text for safe inclusion in HTML text and attribute values.
 pub fn escape_html(s: &str) -> String {
@@ -43,137 +45,115 @@ pub fn safe_photo(photo: &str) -> Option<&str> {
     ok.then_some(photo)
 }
 
-struct Theme {
-    paper: &'static str,
-    desk: &'static str,
-    primary: &'static str,
-    on_primary: &'static str,
-    accent: &'static str,
-    text: &'static str,
-    h3_bg: &'static str,
-    h3_color: &'static str,
-    h3_border: &'static str,
-    serif: bool,
-}
-
-fn theme(t: TemplateKind) -> Theme {
-    match t {
-        TemplateKind::RoyalMaroon => Theme {
-            paper: "#fffaf0",
-            desk: "#e8e2d6",
-            primary: "#7b1e2b",
-            on_primary: "#fff1cf",
-            accent: "#c9a227",
-            text: "#2b1c1c",
-            h3_bg: "#7b1e2b",
-            h3_color: "#fff1cf",
-            h3_border: "0",
-            serif: true,
-        },
-        TemplateKind::SaffronMarigold => Theme {
-            paper: "#fff8ec",
-            desk: "#efe6d6",
-            primary: "#c2410c",
-            on_primary: "#ffffff",
-            accent: "#f59e0b",
-            text: "#3a2512",
-            h3_bg: "#c2410c",
-            h3_color: "#ffffff",
-            h3_border: "0",
-            serif: false,
-        },
-        TemplateKind::EmeraldTemple => Theme {
-            paper: "#fbfaf2",
-            desk: "#e4e8df",
-            primary: "#0f5132",
-            on_primary: "#f6e7b4",
-            accent: "#b8860b",
-            text: "#1f2a24",
-            h3_bg: "#0f5132",
-            h3_color: "#f6e7b4",
-            h3_border: "0",
-            serif: true,
-        },
-        TemplateKind::ClassicMinimal => Theme {
-            paper: "#ffffff",
-            desk: "#ececec",
-            primary: "#222222",
-            on_primary: "#222222",
-            accent: "#8a8a8a",
-            text: "#1a1a1a",
-            h3_bg: "transparent",
-            h3_color: "#222222",
-            h3_border: "0.4mm solid #222222",
-            serif: true,
-        },
-    }
-}
-
-const SCRIPT_FALLBACKS: &str = "\"Noto Sans Gurmukhi\",\"Gurmukhi MN\",\"Raavi\",\"Noto Naskh Arabic\",\"Amiri\",\"Traditional Arabic\"";
-
-const BASE_CSS: &str = r#"
+const SCREEN_CSS: &str = r#"
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--desk)}
-body{font-family:var(--font);color:var(--text);-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1.35}
-.sheet{width:210mm;min-height:297mm;margin:0 auto;padding:7mm;background:var(--paper)}
-.frame{position:relative;min-height:283mm;padding:9mm 10mm;border:1.2mm double var(--primary);box-shadow:inset 0 0 0 2.2mm var(--paper),inset 0 0 0 2.6mm var(--accent)}
-.corner{position:absolute;width:4.2mm;height:4.2mm;background:var(--accent);transform:rotate(45deg)}
-.c1{top:-2.7mm;left:-2.7mm}.c2{top:-2.7mm;right:-2.7mm}.c3{bottom:-2.7mm;left:-2.7mm}.c4{bottom:-2.7mm;right:-2.7mm}
-.inv{text-align:center;font-size:20pt;font-weight:700;color:var(--primary);margin:0 0 1.5mm;line-height:1.5}
-h1.title{text-align:center;font-size:17pt;margin:0;color:var(--primary);font-weight:700}
-.en h1.title{letter-spacing:.35em}
-.divider{display:flex;align-items:center;gap:3mm;margin:2.5mm 0 3.5mm}
+body{font-family:var(--font);color:var(--text);font-size:calc(10.5pt*var(--fs));-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1.4}
+.sheet{width:210mm;min-height:297mm;margin:0 auto;padding:15mm 20mm;background-color:var(--paper);background-image:var(--tile);background-size:210mm 297mm;background-repeat:repeat-y}
+.inv{text-align:center;font-size:1.7em;font-weight:700;color:var(--title);margin:0 0 1mm;line-height:1.5}
+.emblem{display:block;margin:0 auto 1mm;height:var(--emb-h);width:auto}
+h1.title{text-align:center;font-size:1.55em;margin:0;color:var(--title);font-weight:700}
+.latin h1.title{letter-spacing:.35em}
+.divider{display:flex;align-items:center;gap:3mm;margin:2mm 0 3mm}
 .divider::before,.divider::after{content:"";flex:1;height:.4mm;background:linear-gradient(90deg,transparent,var(--accent),transparent)}
-.divider i{display:block;width:2.6mm;height:2.6mm;background:var(--accent);transform:rotate(45deg)}
-.name{text-align:center;font-size:19pt;font-weight:700;margin:0 0 4mm}
+.divider i{display:block;width:2.4mm;height:2.4mm;background:var(--accent);transform:rotate(45deg)}
+.name{text-align:center;font-size:1.8em;font-weight:700;margin:0 0 3.5mm;color:var(--title)}
 .top{display:flex;gap:6mm;align-items:flex-start}
 .top .main{flex:1;min-width:0}
-.photo{width:42mm;flex:none;margin-top:1mm}
-.photo img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:#fff;padding:.8mm;border:.8mm solid var(--accent)}
-.sec{margin-bottom:4mm}
-.sec h3{break-after:avoid;margin:0 0 .5mm;padding:1.3mm 3mm;font-size:11pt;font-weight:700;background:var(--h3-bg);color:var(--h3-color);border-bottom:var(--h3-border)}
+.photo{width:40mm;flex:none;margin-top:1mm}
+.photo .box{aspect-ratio:3/4;padding:.8mm;border:.8mm solid var(--accent);background:#fff}
+.photo img{display:block;width:100%;height:100%;object-fit:cover}
+.photo .ph{display:flex;align-items:center;justify-content:center;height:100%;border:.2mm dashed #b5b5b5;color:#9a9a9a;font-size:.8em;text-align:center}
+.sec{margin-bottom:3.6mm}
+.sec h3{break-after:avoid;margin:0 0 .8mm;font-size:1.05em;font-weight:700}
+.hd-bar h3{padding:1.3mm 3mm;background:var(--h-bg);color:var(--h-fg)}
+.hd-line h3{padding:0 0 .9mm;color:var(--h-fg);border-bottom:.5mm solid var(--accent)}
+.hd-caps h3{padding:0 0 1mm;color:var(--h-fg);border-bottom:.25mm solid var(--accent);font-size:.98em}
+.latin.hd-caps h3{text-transform:uppercase;letter-spacing:.14em}
+.hd-left h3{padding:.3mm 0 .3mm 2.6mm;color:var(--h-fg);border-left:1.6mm solid var(--accent)}
+.hd-centre h3{text-align:center;padding:0 0 .9mm;color:var(--h-fg);border-bottom:.4mm solid var(--accent)}
+.kv{width:100%;border-collapse:collapse}
 .kv tr{break-inside:avoid}
-.kv{width:100%;border-collapse:collapse;font-size:10.5pt}
-.kv th{width:36%;text-align:left;font-weight:600;color:var(--primary);vertical-align:top;padding:1.1mm 2mm;border-bottom:.2mm dotted var(--accent)}
-.kv th::after{content:" :"}
-.kv td{vertical-align:top;padding:1.1mm 2mm;border-bottom:.2mm dotted var(--accent);white-space:pre-line;overflow-wrap:anywhere}
-.para{padding:1.6mm 3mm;font-size:10.5pt;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
-.cols{display:flex;gap:5mm}.cols>.sec{flex:1;min-width:0}
+.kv th{position:relative;width:36%;text-align:left;font-weight:600;color:var(--label);vertical-align:top;padding:.75mm 4mm .75mm 0}
+.kv th::after{content:":";position:absolute;right:.8mm;top:.75mm}
+.kv td{vertical-align:top;padding:.75mm 0 .75mm 1mm;white-space:pre-line;overflow-wrap:anywhere;font-weight:500}
+.hd-bar .kv th{padding-left:3mm}.hd-bar .kv td{padding-right:2mm}
+.rtl .kv th{text-align:right;padding:.75mm 0 .75mm 4mm}
+.rtl .kv th::after{right:auto;left:.8mm}
+.rtl .kv td{padding:.75mm 1mm .75mm 0}
+.para{padding:1mm 0;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
 .pager{width:100%;border-collapse:collapse}
 .pager>thead,.pager>tfoot{display:none}
 .pager>tbody>tr>td{padding:0}
 @media print{
 @page{size:A4;margin:0}
+html{background-color:var(--paper);background-image:var(--tile);background-size:210mm 297mm;background-repeat:repeat-y}
+body{background:transparent}
 .sheet{width:auto;min-height:0;margin:0;padding:0;background:none}
-.frame{border:0;box-shadow:none;padding:0;min-height:0}
-.frame>.corner{display:none}
 .pager>thead{display:table-header-group}
 .pager>tfoot{display:table-footer-group}
-.pager .sp{height:17mm;padding:0}
-.pager>tbody>tr>td{padding:0 19mm}
+.pager .sp{height:15mm;padding:0}
+.pager>tbody>tr>td{padding:0 20mm}
+.pgsp{display:none!important}
 }
 "#;
 
-/// Page frame for print: an SVG tile exactly one A4 page tall, repeated down the
-/// root background so every printed page gets the same border and corner ornaments.
-fn print_frame_css(th: &Theme) -> String {
-    let enc = |c: &str| c.replace('#', "%23");
-    let (pr, ac) = (enc(th.primary), enc(th.accent));
-    let svg = format!(
-        "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 297'%3E\
-         %3Crect x='6' y='6' width='198' height='285' fill='none' stroke='{pr}' stroke-width='.45'/%3E\
-         %3Crect x='7.4' y='7.4' width='195.2' height='282.2' fill='none' stroke='{pr}' stroke-width='.45'/%3E\
-         %3Crect x='9.6' y='9.6' width='190.8' height='277.8' fill='none' stroke='{ac}' stroke-width='.3'/%3E\
-         %3Cg fill='{ac}'%3E\
-         %3Crect x='-2' y='-2' width='4' height='4' transform='translate(6 6) rotate(45)'/%3E\
-         %3Crect x='-2' y='-2' width='4' height='4' transform='translate(204 6) rotate(45)'/%3E\
-         %3Crect x='-2' y='-2' width='4' height='4' transform='translate(6 291) rotate(45)'/%3E\
-         %3Crect x='-2' y='-2' width='4' height='4' transform='translate(204 291) rotate(45)'/%3E\
-         %3C/g%3E%3C/svg%3E"
-    );
+/// On screen the page is split into A4 pages exactly like the printed output:
+/// rows that would cross a page boundary are pushed to the next page.
+const PAGINATE_JS: &str = r#"
+(function(){
+var MM=96/25.4,PH=297*MM,M=15*MM;
+function run(){
+ var sheet=document.querySelector('.sheet');if(!sheet)return;
+ [].slice.call(document.querySelectorAll('.pgsp')).forEach(function(e){e.remove();});
+ sheet.style.minHeight='';
+ var base=sheet.getBoundingClientRect().top+window.pageYOffset;
+ var us=[].slice.call(document.querySelectorAll('[data-u]'));
+ for(var i=0;i<us.length;i++){
+  var u=us[i],r=u.getBoundingClientRect(),t=r.top+window.pageYOffset-base,h=r.height;
+  if(u.getAttribute('data-u')==='h'&&us[i+1]){h+=us[i+1].getBoundingClientRect().height;}
+  var page=Math.floor((t+1)/PH),limit=(page+1)*PH-M;
+  if(t+h>limit&&t>page*PH+M+2&&h<PH-2*M){
+   var push=(page+1)*PH+M-t,sp;
+   if(u.tagName==='TR'){sp=document.createElement('tr');var td=document.createElement('td');td.colSpan=2;td.style.cssText='padding:0;border:0;height:'+push+'px';sp.appendChild(td);}
+   else{sp=document.createElement('div');sp.style.height=push+'px';}
+   sp.className='pgsp';u.parentNode.insertBefore(sp,u);
+  }
+ }
+ var end=sheet.getBoundingClientRect().bottom+window.pageYOffset-base;
+ sheet.style.minHeight=Math.max(1,Math.ceil((end+0.5)/PH))*PH+'px';
+ try{window.parent.__fitPreview&&window.parent.__fitPreview();}catch(e){}
+}
+window.addEventListener('load',run);
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(run);}
+})();
+"#;
+
+fn font_stack(script: Script, serif: bool) -> String {
+    let indic = match script {
+        Script::Latin | Script::Devanagari => "\"Noto Sans Devanagari\",\"Nirmala UI\",\"Mangal\",\"Kohinoor Devanagari\"",
+        Script::Bengali => "\"Noto Sans Bengali\",\"Nirmala UI\",\"Vrinda\",\"Kohinoor Bangla\"",
+        Script::Gurmukhi => "\"Noto Sans Gurmukhi\",\"Nirmala UI\",\"Raavi\",\"Gurmukhi MN\"",
+        Script::Gujarati => "\"Noto Sans Gujarati\",\"Nirmala UI\",\"Shruti\",\"Kohinoor Gujarati\"",
+        Script::Odia => "\"Noto Sans Oriya\",\"Noto Sans Odia\",\"Nirmala UI\",\"Kalinga\",\"Oriya Sangam MN\"",
+        Script::Tamil => "\"Noto Sans Tamil\",\"Nirmala UI\",\"Latha\",\"Tamil Sangam MN\"",
+        Script::Telugu => "\"Noto Sans Telugu\",\"Nirmala UI\",\"Gautami\",\"Kohinoor Telugu\"",
+        Script::Kannada => "\"Noto Sans Kannada\",\"Nirmala UI\",\"Tunga\",\"Kannada Sangam MN\"",
+        Script::Malayalam => "\"Noto Sans Malayalam\",\"Nirmala UI\",\"Kartika\",\"Malayalam Sangam MN\"",
+        Script::Arabic => "\"Noto Nastaliq Urdu\",\"Noto Naskh Arabic\",\"Jameel Noori Nastaleeq\",\"Segoe UI\",\"Amiri\"",
+        Script::OlChiki => "\"Noto Sans Ol Chiki\",\"Nirmala UI\"",
+        Script::MeiteiMayek => "\"Noto Sans Meetei Mayek\",\"Nirmala UI\"",
+    };
+    // Latin first so English text keeps the template's typeface; the Indic
+    // family of the chosen script is the fallback for everything else.
+    let latin = if serif {
+        "Georgia,\"Times New Roman\""
+    } else {
+        "\"Segoe UI\",Roboto,Arial"
+    };
     format!(
-        "@media print{{html{{background:{} url(\"data:image/svg+xml,{}\") 0 0/210mm 297mm repeat-y}}body{{background:transparent}}}}",
-        th.paper, svg
+        "{latin},{indic},\"Noto Sans Devanagari\",\"Nirmala UI\",\"Noto Sans Gurmukhi\",\"Noto Naskh Arabic\",{}",
+        if serif { "serif" } else { "sans-serif" }
     )
 }
 
@@ -193,11 +173,11 @@ fn kv_section(out: &mut String, title: &str, rows: &Rows) {
     if rows.0.is_empty() {
         return;
     }
-    out.push_str("<div class=\"sec\"><h3>");
+    out.push_str("<div class=\"sec\"><h3 data-u=\"h\">");
     out.push_str(&escape_html(title));
     out.push_str("</h3><table class=\"kv\">");
     for (k, v) in &rows.0 {
-        out.push_str("<tr><th>");
+        out.push_str("<tr data-u=\"r\"><th>");
         out.push_str(&escape_html(k));
         out.push_str("</th><td>");
         out.push_str(&escape_html(v));
@@ -211,9 +191,9 @@ fn para_section(out: &mut String, title: &str, text: &str) {
     if t.is_empty() {
         return;
     }
-    out.push_str("<div class=\"sec\"><h3>");
+    out.push_str("<div class=\"sec\"><h3 data-u=\"h\">");
     out.push_str(&escape_html(title));
-    out.push_str("</h3><div class=\"para\">");
+    out.push_str("</h3><div class=\"para\" data-u=\"p\">");
     out.push_str(&escape_html(t));
     out.push_str("</div></div>");
 }
@@ -237,25 +217,187 @@ fn dob_text(dob: &str, today: Option<&Date>, l: &Labels) -> String {
     }
 }
 
+/// One printed section: heading plus one `(label, value)` pair per line, or free text.
+pub enum Block {
+    Lines(String, Vec<(String, String)>),
+    Text(String, String),
+}
+
+/// The biodata as ordered sections, shared by the HTML and plain-text outputs so
+/// both always list the same fields in the same order.
+pub fn sections(b: &Biodata, today: Option<&Date>) -> Vec<Block> {
+    let l = labels(b.settings.language);
+    let p = &b.personal;
+    let mut v = Vec::new();
+    fn push(v: &mut Vec<Block>, title: &str, rows: Rows) {
+        if !rows.0.is_empty() {
+            v.push(Block::Lines(title.to_string(), rows.0));
+        }
+    }
+
+    let mut r = Rows::default();
+    r.add(l.gender, gender_label(p.gender, l));
+    r.add(l.dob, &dob_text(&p.dob, today, l));
+    r.add(l.tob, &p.time_of_birth);
+    r.add(l.pob, &p.place_of_birth);
+    r.add(l.height, &p.height);
+    r.add(l.weight, &p.weight);
+    r.add(l.complexion, &p.complexion);
+    r.add(l.body_type, &p.body_type);
+    r.add(l.blood_group, &p.blood_group);
+    r.add(l.marital_status, &p.marital_status);
+    r.add(l.religion, &p.religion);
+    r.add(l.caste, &p.caste);
+    r.add(l.sub_caste, &p.sub_caste);
+    r.add(l.gotra, &p.gotra);
+    r.add(l.maternal_gotra, &p.maternal_gotra);
+    r.add(l.mother_tongue, &p.mother_tongue);
+    r.add(l.diet, &p.diet);
+    r.add(l.physical_status, &p.physical_status);
+    push(&mut v, l.personal_details, r);
+
+    if !b.about.about_me.trim().is_empty() {
+        v.push(Block::Text(l.about_me.into(), b.about.about_me.trim().into()));
+    }
+
+    let h = &b.horoscope;
+    let mut r = Rows::default();
+    r.add(l.rashi, &h.rashi);
+    r.add(l.nakshatra, &h.nakshatra);
+    r.add(l.charan, &h.charan);
+    r.add(l.manglik, &h.manglik);
+    r.add(l.gan, &h.gan);
+    r.add(l.nadi, &h.nadi);
+    r.add(l.varna, &h.varna);
+    r.add(l.kuldevta, &h.kuldevta);
+    r.add(l.devak, &h.devak);
+    push(&mut v, l.horoscope_details, r);
+
+    let e = &b.education;
+    let mut r = Rows::default();
+    r.add(l.qualification, &e.qualification);
+    r.add(l.education_details, &e.details);
+    r.add(l.occupation, &e.occupation);
+    r.add(l.company, &e.company);
+    r.add(l.designation, &e.designation);
+    r.add(l.income, &e.income);
+    r.add(l.work_location, &e.work_location);
+    push(&mut v, l.education_career, r);
+
+    let f = &b.family;
+    let mut r = Rows::default();
+    r.add(l.father_name, &f.father_name);
+    r.add(l.father_occupation, &f.father_occupation);
+    r.add(l.mother_name, &f.mother_name);
+    r.add(l.mother_occupation, &f.mother_occupation);
+    r.add(l.brothers, &f.brothers);
+    r.add(l.sisters, &f.sisters);
+    r.add(l.family_type, &f.family_type);
+    r.add(l.family_values, &f.family_values);
+    r.add(l.family_status, &f.family_status);
+    r.add(l.native_place, &f.native_place);
+    r.add(l.maternal_uncle, &f.maternal_uncle);
+    r.add(l.relatives, &f.relatives);
+    r.add(l.about_family, &f.about_family);
+    push(&mut v, l.family_details, r);
+
+    if !b.about.expectations.trim().is_empty() {
+        v.push(Block::Text(l.expectations.into(), b.about.expectations.trim().into()));
+    }
+
+    let mut r = Rows::default();
+    for x in &b.extra {
+        r.add(&x.label, &x.value);
+    }
+    push(&mut v, l.additional_details, r);
+
+    let c = &b.contact;
+    let mut r = Rows::default();
+    r.add(l.contact_person, &c.contact_person);
+    r.add(l.contact_relation, &c.relation);
+    r.add(l.mobile, &c.mobile);
+    r.add(l.alt_mobile, &c.alt_mobile);
+    r.add(l.whatsapp, &c.whatsapp);
+    r.add(l.email, &c.email);
+    r.add(l.address, &c.address);
+    push(&mut v, l.contact_details, r);
+    v
+}
+
+/// Plain-text version (WhatsApp/SMS friendly): one `Label: value` per line.
+pub fn render_text(b: &Biodata, today: Option<&Date>) -> String {
+    let l = labels(b.settings.language);
+    let mut out = String::new();
+    if let Some(t) = b.settings.invocation.text(&b.settings.custom_invocation) {
+        out.push_str(&t);
+        out.push('\n');
+    }
+    out.push_str(l.title);
+    let n = b.personal.full_name.trim();
+    if !n.is_empty() {
+        out.push_str(" – ");
+        out.push_str(n);
+    }
+    out.push_str("\n\n");
+    for blk in sections(b, today) {
+        match blk {
+            Block::Lines(t, rows) => {
+                out.push_str(&format!("*{t}*\n"));
+                for (k, v) in rows {
+                    out.push_str(&format!("{k}: {}\n", v.replace('\n', ", ")));
+                }
+            }
+            Block::Text(t, body) => {
+                out.push_str(&format!("*{t}*\n{body}\n"));
+            }
+        }
+        out.push('\n');
+    }
+    out.trim_end().to_string() + "\n"
+}
+
+fn artwork_allowed(b: &Biodata) -> bool {
+    b.settings.artwork
+        && !matches!(
+            b.settings.invocation,
+            Invocation::IkOnkar | Invocation::Bismillah
+        )
+}
+
+fn emblem_html(d: &Design, artwork: bool) -> (String, f32) {
+    match (artwork, d.emblem) {
+        (true, Some((m, color, h))) => (
+            format!(
+                "<img class=\"emblem\" alt=\"\" src=\"{}\">",
+                assets::emblem_uri(m, color)
+            ),
+            h,
+        ),
+        _ => (String::new(), 0.0),
+    }
+}
+
 /// Render a complete HTML document. Pass `today` to show the age next to the
 /// date of birth; pass `None` to omit it.
 pub fn render_html(b: &Biodata, today: Option<&Date>) -> String {
     let lang = b.settings.language;
+    let script = lang.script();
     let l = labels(lang);
-    let th = theme(b.settings.template);
+    let d = design(b.settings.template);
     let p = &b.personal;
+    let artwork = artwork_allowed(b);
+    let name = p.full_name.trim();
+    let (emblem, emb_h) = emblem_html(&d, artwork);
+    let fs: f32 = b.settings.font_size.scale();
 
-    let body_font = if th.serif {
-        "\"Noto Serif Devanagari\",\"Noto Sans Devanagari\",\"Mangal\",\"Nirmala UI\",\"Kohinoor Devanagari\",Georgia,\"Times New Roman\",serif"
-    } else {
-        "\"Noto Sans Devanagari\",\"Nirmala UI\",\"Mangal\",\"Kohinoor Devanagari\",\"Segoe UI\",Roboto,Arial,sans-serif"
-    };
-
-    let mut html = String::with_capacity(16 * 1024);
+    let mut html = String::with_capacity(32 * 1024);
     html.push_str("<!DOCTYPE html>\n<html lang=\"");
     html.push_str(lang.code());
-    html.push_str("\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>");
-    let name = p.full_name.trim();
+    html.push('"');
+    if lang.is_rtl() {
+        html.push_str(" dir=\"rtl\"");
+    }
+    html.push_str("><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>");
     html.push_str(&escape_html(&if name.is_empty() {
         l.title.to_string()
     } else {
@@ -263,30 +405,35 @@ pub fn render_html(b: &Biodata, today: Option<&Date>) -> String {
     }));
     html.push_str("</title><style>:root{");
     for (k, v) in [
-        ("paper", th.paper),
-        ("desk", th.desk),
-        ("primary", th.primary),
-        ("on-primary", th.on_primary),
-        ("accent", th.accent),
-        ("text", th.text),
-        ("h3-bg", th.h3_bg),
-        ("h3-color", th.h3_color),
-        ("h3-border", th.h3_border),
+        ("paper", d.paper),
+        ("desk", d.desk),
+        ("text", d.text),
+        ("label", d.label),
+        ("title", d.title),
+        ("accent", d.accent),
+        ("h-fg", d.h_fg),
+        ("h-bg", d.h_bg),
     ] {
         html.push_str(&format!("--{k}:{v};"));
     }
-    html.push_str(&format!("--font:{body_font},{SCRIPT_FALLBACKS};}}"));
-    html.push_str(BASE_CSS);
-    html.push_str(&print_frame_css(&th));
+    html.push_str(&format!(
+        "--fs:{fs};--emb-h:{emb_h}mm;--font:{};--tile:{};}}",
+        font_stack(script, d.serif),
+        page_tile(&d, artwork)
+    ));
+    html.push_str(SCREEN_CSS);
     html.push_str("</style></head><body class=\"");
-    html.push_str(match lang {
-        Language::English => "en",
-        Language::Hindi => "hi",
-    });
-    html.push_str("\"><div class=\"sheet\"><div class=\"frame\">");
-    html.push_str("<span class=\"corner c1\"></span><span class=\"corner c2\"></span><span class=\"corner c3\"></span><span class=\"corner c4\"></span>");
+    html.push_str(d.heading.class());
+    if script == Script::Latin {
+        html.push_str(" latin");
+    }
+    if lang.is_rtl() {
+        html.push_str(" rtl");
+    }
+    html.push_str("\"><div class=\"sheet\">");
     html.push_str("<table class=\"pager\"><thead><tr><td class=\"sp\"></td></tr></thead><tfoot><tr><td class=\"sp\"></td></tr></tfoot><tbody><tr><td>");
 
+    html.push_str(&emblem);
     if let Some(text) = b.settings.invocation.text(&b.settings.custom_invocation) {
         html.push_str("<div class=\"inv\"");
         if b.settings.invocation.is_rtl() {
@@ -299,109 +446,65 @@ pub fn render_html(b: &Biodata, today: Option<&Date>) -> String {
     html.push_str("<h1 class=\"title\">");
     html.push_str(&escape_html(l.title));
     html.push_str("</h1><div class=\"divider\"><i></i></div>");
-
     if !name.is_empty() {
         html.push_str("<div class=\"name\">");
         html.push_str(&escape_html(name));
         html.push_str("</div>");
     }
 
-    // Personal details beside the photograph.
-    let mut personal = Rows::default();
-    personal.add(l.gender, gender_label(p.gender, l));
-    personal.add(l.dob, &dob_text(&p.dob, today, l));
-    personal.add(l.tob, &p.time_of_birth);
-    personal.add(l.pob, &p.place_of_birth);
-    personal.add(l.height, &p.height);
-    personal.add(l.weight, &p.weight);
-    personal.add(l.complexion, &p.complexion);
-    personal.add(l.body_type, &p.body_type);
-    personal.add(l.blood_group, &p.blood_group);
-    personal.add(l.marital_status, &p.marital_status);
-    personal.add(l.religion, &p.religion);
-    personal.add(l.caste, &p.caste);
-    personal.add(l.sub_caste, &p.sub_caste);
-    personal.add(l.gotra, &p.gotra);
-    personal.add(l.mother_tongue, &p.mother_tongue);
-    personal.add(l.diet, &p.diet);
-    personal.add(l.physical_status, &p.physical_status);
+    let blocks = sections(b, today);
+    let photo = if b.settings.with_photo {
+        let mut s = String::from("<div class=\"photo\"><div class=\"box\">");
+        match p.photo.as_deref().and_then(safe_photo) {
+            Some(src) => {
+                s.push_str("<img alt=\"");
+                s.push_str(&escape_html(l.photo_alt));
+                s.push_str("\" src=\"");
+                s.push_str(src);
+                s.push_str("\">");
+            }
+            None => {
+                s.push_str("<div class=\"ph\">");
+                s.push_str(&escape_html(l.photo_alt));
+                s.push_str("</div>");
+            }
+        }
+        s.push_str("</div></div>");
+        s
+    } else {
+        String::new()
+    };
 
-    html.push_str("<div class=\"top\"><div class=\"main\">");
-    kv_section(&mut html, l.personal_details, &personal);
-    html.push_str("</div>");
-    if let Some(src) = p.photo.as_deref().and_then(safe_photo) {
-        html.push_str("<div class=\"photo\"><img alt=\"");
-        html.push_str(&escape_html(l.photo_alt));
-        html.push_str("\" src=\"");
-        html.push_str(src);
-        html.push_str("\"></div>");
+    for (i, blk) in blocks.iter().enumerate() {
+        // The photograph sits beside the first section (personal details).
+        let beside = i == 0 && !photo.is_empty();
+        if beside {
+            html.push_str("<div class=\"top\"><div class=\"main\">");
+        }
+        match blk {
+            Block::Lines(t, rows) => kv_section(&mut html, t, &Rows(rows.clone())),
+            Block::Text(t, body) => para_section(&mut html, t, body),
+        }
+        if beside {
+            html.push_str("</div>");
+            html.push_str(&photo);
+            html.push_str("</div>");
+        }
     }
-    html.push_str("</div>");
-
-    para_section(&mut html, l.about_me, &b.about.about_me);
-
-    let h = &b.horoscope;
-    let mut horo = Rows::default();
-    horo.add(l.rashi, &h.rashi);
-    horo.add(l.nakshatra, &h.nakshatra);
-    horo.add(l.charan, &h.charan);
-    horo.add(l.manglik, &h.manglik);
-    horo.add(l.gan, &h.gan);
-    horo.add(l.nadi, &h.nadi);
-    kv_section(&mut html, l.horoscope_details, &horo);
-
-    let e = &b.education;
-    let mut edu = Rows::default();
-    edu.add(l.qualification, &e.qualification);
-    edu.add(l.education_details, &e.details);
-    edu.add(l.occupation, &e.occupation);
-    edu.add(l.company, &e.company);
-    edu.add(l.designation, &e.designation);
-    edu.add(l.income, &e.income);
-    edu.add(l.work_location, &e.work_location);
-    kv_section(&mut html, l.education_career, &edu);
-
-    let f = &b.family;
-    let mut fam = Rows::default();
-    fam.add(l.father_name, &f.father_name);
-    fam.add(l.father_occupation, &f.father_occupation);
-    fam.add(l.mother_name, &f.mother_name);
-    fam.add(l.mother_occupation, &f.mother_occupation);
-    fam.add(l.brothers, &f.brothers);
-    fam.add(l.sisters, &f.sisters);
-    fam.add(l.family_type, &f.family_type);
-    fam.add(l.family_values, &f.family_values);
-    fam.add(l.family_status, &f.family_status);
-    fam.add(l.native_place, &f.native_place);
-    fam.add(l.maternal_uncle, &f.maternal_uncle);
-    fam.add(l.about_family, &f.about_family);
-    kv_section(&mut html, l.family_details, &fam);
-
-    para_section(&mut html, l.expectations, &b.about.expectations);
-
-    let mut extra = Rows::default();
-    for x in &b.extra {
-        extra.add(&x.label, &x.value);
+    if blocks.is_empty() && !photo.is_empty() {
+        html.push_str(&photo);
     }
-    kv_section(&mut html, l.additional_details, &extra);
 
-    let c = &b.contact;
-    let mut contact = Rows::default();
-    contact.add(l.contact_person, &c.contact_person);
-    contact.add(l.mobile, &c.mobile);
-    contact.add(l.alt_mobile, &c.alt_mobile);
-    contact.add(l.email, &c.email);
-    contact.add(l.address, &c.address);
-    kv_section(&mut html, l.contact_details, &contact);
-
-    html.push_str("</td></tr></tbody></table></div></div></body></html>");
+    html.push_str("</td></tr></tbody></table></div><script>");
+    html.push_str(PAGINATE_JS);
+    html.push_str("</script></body></html>");
     html
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::Invocation;
+    use crate::model::{Invocation, Language, TemplateKind};
     use crate::sample::sample;
 
     fn today() -> Date {
@@ -454,7 +557,7 @@ mod tests {
                 assert!(h.starts_with("<!DOCTYPE html>"));
                 assert!(h.ends_with("</html>"));
                 assert!(h.contains(&format!("lang=\"{}\"", lang.code())));
-                assert!(h.contains(theme(t).primary));
+                assert!(h.contains(design(t).accent));
                 assert!(h.contains("Ananya Verma"));
             }
         }
@@ -497,9 +600,9 @@ mod tests {
 
         let mut b = sample();
         b.personal.photo = Some("data:image/png;base64,iVBORw0KGgo=".into());
-        assert!(render_html(&b, None).contains("<img"));
+        assert!(render_html(&b, None).contains("<img alt=\"Photograph\""));
         b.personal.photo = Some("javascript:alert(1)".into());
-        assert!(!render_html(&b, None).contains("<img"));
+        assert!(!render_html(&b, None).contains("<img alt=\"Photograph\""));
     }
 
     #[test]
@@ -512,5 +615,67 @@ mod tests {
             Biodata::from_json(r#"{"personal":{"full_name":"A"},"future_field":1}"#).unwrap();
         assert_eq!(partial.personal.full_name, "A");
         assert!(Biodata::from_json("not json").is_err());
+    }
+
+    #[test]
+    fn one_field_per_line_grouped_by_section() {
+        let h = render_html(&sample(), None);
+        let rows = h.matches("<tr data-u=\"r\">").count();
+        let ths = h.matches("<th>").count();
+        assert_eq!(rows, ths);
+        assert!(rows > 25);
+        // headings precede their rows and sections keep the canonical order
+        let pos = |s: &str| h.find(s).unwrap();
+        assert!(pos("Personal Details") < pos("Horoscope Details"));
+        assert!(pos("Horoscope Details") < pos("Education &amp; Profession"));
+        assert!(pos("Education &amp; Profession") < pos("Family Details"));
+        assert!(pos("Family Details") < pos("Contact Details"));
+    }
+
+    #[test]
+    fn photo_layout_switch() {
+        let mut b = sample();
+        b.settings.with_photo = true;
+        let with = render_html(&b, None);
+        assert!(with.contains("class=\"photo\"") && with.contains("class=\"ph\""));
+        b.settings.with_photo = false;
+        assert!(!render_html(&b, None).contains("class=\"photo\""));
+    }
+
+    #[test]
+    fn artwork_follows_invocation_and_switch() {
+        let mut b = sample();
+        b.settings.template = TemplateKind::NavyGold;
+        assert!(render_html(&b, None).contains("class=\"emblem\""));
+        b.settings.artwork = false;
+        assert!(!render_html(&b, None).contains("class=\"emblem\""));
+        b.settings.artwork = true;
+        b.settings.invocation = Invocation::IkOnkar;
+        assert!(!render_html(&b, None).contains("class=\"emblem\""));
+    }
+
+    #[test]
+    fn plain_text_export() {
+        let t = render_text(&sample(), Some(&today()));
+        assert!(t.contains("*Personal Details*"));
+        assert!(t.contains("Date of Birth: 14/08/1998 (28 yrs)"));
+        assert!(t.contains("Father's Name: Shri Rakesh Verma"));
+        assert!(t.lines().all(|l| !l.contains('\t')));
+    }
+
+    #[test]
+    fn every_language_has_translated_headings() {
+        for lang in Language::ALL {
+            let l = labels(lang);
+            assert!(!l.name.is_empty() && !l.personal_details.is_empty(), "{lang:?}");
+            if lang.has_native_labels() {
+                assert_ne!(l.title, labels(Language::English).title, "{lang:?}");
+            }
+            let mut b = sample();
+            b.settings.language = lang;
+            let h = render_html(&b, Some(&today()));
+            assert!(h.contains(&format!("lang=\"{}\"", lang.code())));
+            assert_eq!(h.contains("dir=\"rtl\""), lang.is_rtl());
+        }
     }
 }

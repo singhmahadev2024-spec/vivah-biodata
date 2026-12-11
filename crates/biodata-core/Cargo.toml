@@ -1,9 +1,9 @@
 [package]
 name = "biodata-core"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Data model, validation and traditional Indian template rendering for matrimonial biodata"
-license = "MIT"
+license = "MIT OR GPL-3.0-only"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

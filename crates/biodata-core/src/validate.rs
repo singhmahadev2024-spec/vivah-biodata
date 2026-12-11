@@ -154,6 +154,21 @@ pub fn validate(b: &Biodata, today: &Date) -> Vec<Issue> {
     out
 }
 
+/// `(filled, total)` of the fields matrimonial readers look for first.
+pub fn completeness(b: &Biodata) -> (usize, usize) {
+    let p = &b.personal;
+    let fields: [&str; 22] = [
+        &p.full_name, &p.dob, &p.time_of_birth, &p.place_of_birth, &p.height, &p.complexion,
+        &p.marital_status, &p.religion, &p.caste, &p.gotra, &b.horoscope.rashi,
+        &b.horoscope.nakshatra, &b.horoscope.manglik, &b.education.qualification,
+        &b.education.occupation, &b.education.income, &b.family.father_name,
+        &b.family.father_occupation, &b.family.mother_name, &b.contact.contact_person,
+        &b.contact.mobile, &b.contact.address,
+    ];
+    let filled = fields.iter().filter(|f| !f.trim().is_empty()).count();
+    (filled, fields.len())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

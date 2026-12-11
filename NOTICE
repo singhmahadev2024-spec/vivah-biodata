@@ -1,0 +1,19 @@
+Vivah Biodata Maker
+===================
+
+Source code: dual-licensed, at your option, under either
+  * the MIT License            (LICENSE-MIT), or
+  * the GNU GPL, version 3 only (LICENSE-GPL-3.0).
+SPDX: MIT OR GPL-3.0-only
+
+Artwork
+-------
+The deity line-art and paintings in assets/src/ and assets/motifs/ were supplied
+by the project owner for use as template backgrounds. Their original authors and
+licences were not stated, so they are NOT covered by the licences above. Before
+redistributing a build commercially, replace them with artwork you own or have a
+licence for (the pipeline in tools_process_assets.py regenerates assets/motifs
+from any images you put in assets/src).
+
+Phonetic typing and label translations are machine-assisted; native-speaker
+review is welcome.

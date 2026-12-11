@@ -1,4 +1,6 @@
-//! Printed field labels in English and Hindi.
+//! Printed field labels for every supported language.
+//!
+//! English and Hindi live here; the other languages are in `labels_more.rs`.
 
 use crate::model::Language;
 
@@ -31,6 +33,7 @@ pub struct Labels {
     pub caste: &'static str,
     pub sub_caste: &'static str,
     pub gotra: &'static str,
+    pub maternal_gotra: &'static str,
     pub mother_tongue: &'static str,
     pub diet: &'static str,
     pub physical_status: &'static str,
@@ -41,6 +44,9 @@ pub struct Labels {
     pub manglik: &'static str,
     pub gan: &'static str,
     pub nadi: &'static str,
+    pub varna: &'static str,
+    pub kuldevta: &'static str,
+    pub devak: &'static str,
 
     pub qualification: &'static str,
     pub education_details: &'static str,
@@ -62,10 +68,13 @@ pub struct Labels {
     pub native_place: &'static str,
     pub maternal_uncle: &'static str,
     pub about_family: &'static str,
+    pub relatives: &'static str,
 
     pub contact_person: &'static str,
     pub mobile: &'static str,
     pub alt_mobile: &'static str,
+    pub whatsapp: &'static str,
+    pub contact_relation: &'static str,
     pub email: &'static str,
     pub address: &'static str,
 
@@ -74,9 +83,31 @@ pub struct Labels {
 }
 
 pub fn labels(lang: Language) -> &'static Labels {
+    use crate::labels_more as m;
     match lang {
         Language::English => &EN,
         Language::Hindi => &HI,
+        Language::Marathi => &m::MR,
+        Language::Gujarati => &m::GU,
+        Language::Bengali => &m::BN,
+        Language::Assamese => &m::AS,
+        Language::Tamil => &m::TA,
+        Language::Telugu => &m::TE,
+        Language::Kannada => &m::KN,
+        Language::Malayalam => &m::ML,
+        Language::Punjabi => &m::PA,
+        Language::Odia => &m::OR,
+        Language::Urdu => &m::UR,
+        Language::Nepali => &m::NE,
+        Language::Sanskrit => &m::SA,
+        Language::Konkani => &m::KOK,
+        Language::Maithili => &m::MAI,
+        Language::Dogri => &m::DOI,
+        Language::Bodo => &m::BRX,
+        Language::Kashmiri => &m::KS,
+        Language::Sindhi => &m::SD,
+        Language::Santali => &m::SAT,
+        Language::Manipuri => &m::MNI,
     }
 }
 
@@ -109,6 +140,7 @@ static EN: Labels = Labels {
     caste: "Caste",
     sub_caste: "Sub-caste",
     gotra: "Gotra",
+    maternal_gotra: "Maternal Gotra (Nanihal)",
     mother_tongue: "Mother Tongue",
     diet: "Diet",
     physical_status: "Physical Status",
@@ -119,6 +151,9 @@ static EN: Labels = Labels {
     manglik: "Manglik",
     gan: "Gan",
     nadi: "Nadi",
+    varna: "Varna",
+    kuldevta: "Kuldevta / Kuldevi",
+    devak: "Devak",
 
     qualification: "Highest Qualification",
     education_details: "Education Details",
@@ -140,10 +175,13 @@ static EN: Labels = Labels {
     native_place: "Native Place",
     maternal_uncle: "Maternal Uncle (Mama)",
     about_family: "About Family",
+    relatives: "Relatives (Nate-sambandh)",
 
     contact_person: "Contact Person",
     mobile: "Mobile",
     alt_mobile: "Alternate Mobile",
+    whatsapp: "WhatsApp",
+    contact_relation: "Relation with Candidate",
     email: "Email",
     address: "Address",
 
@@ -180,6 +218,7 @@ static HI: Labels = Labels {
     caste: "जाति",
     sub_caste: "उपजाति",
     gotra: "गोत्र",
+    maternal_gotra: "ननिहाल का गोत्र",
     mother_tongue: "मातृभाषा",
     diet: "आहार",
     physical_status: "शारीरिक स्थिति",
@@ -190,6 +229,9 @@ static HI: Labels = Labels {
     manglik: "मांगलिक",
     gan: "गण",
     nadi: "नाड़ी",
+    varna: "वर्ण",
+    kuldevta: "कुलदेवता / कुलदेवी",
+    devak: "देवक",
 
     qualification: "सर्वोच्च शैक्षणिक योग्यता",
     education_details: "शिक्षा का विवरण",
@@ -211,10 +253,13 @@ static HI: Labels = Labels {
     native_place: "मूल निवास",
     maternal_uncle: "मामा (ननिहाल)",
     about_family: "परिवार के बारे में",
+    relatives: "रिश्तेदार (नातेदारी)",
 
     contact_person: "संपर्क व्यक्ति",
     mobile: "मोबाइल",
     alt_mobile: "वैकल्पिक मोबाइल",
+    whatsapp: "व्हाट्सऐप",
+    contact_relation: "उम्मीदवार से संबंध",
     email: "ईमेल",
     address: "पता",
 
