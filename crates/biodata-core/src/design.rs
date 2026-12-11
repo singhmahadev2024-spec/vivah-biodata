@@ -57,6 +57,12 @@ pub enum Frame {
     Band(&'static str),
     /// Hanging marigold strands along the top plus a thin rule: (strand colour, rule colour).
     Garland(&'static str, &'static str),
+    /// Rule with a scalloped edge: (rule, scallop).
+    Scallop(&'static str, &'static str),
+    /// Double rule with a dotted inner line: (colour).
+    Dots(&'static str),
+    /// Thick–thin–thick triple rule: (outer, inner).
+    Triple(&'static str, &'static str),
 }
 
 pub struct Design {
@@ -325,6 +331,82 @@ pub fn design(t: TemplateKind) -> Design {
             emblem: Some((Motif::Painting, "#000", 26.0)),
             ..base
         },
+        KesariScallop => Design {
+            paper: "#fff3d9",
+            paper_style: Paper::Wash("#fffaf0", "#fbd9a0"),
+            desk: "#ecd9b5",
+            text: "#3d2208",
+            label: "#9a3412",
+            title: "#c2410c",
+            accent: "#e8730c",
+            h_fg: "#ffffff",
+            h_bg: "#c2410c",
+            heading: Heading::Bar,
+            frame: Frame::Scallop("#e8a317", "#c2410c"),
+            emblem: Some((Motif::Solid, "#c2410c", 22.0)),
+            ..base
+        },
+        PearlDots => Design {
+            paper: "#fdeef0",
+            paper_style: Paper::Wash("#fff7f7", "#f5cdd4"),
+            desk: "#ead8da",
+            text: "#3a1a24",
+            label: "#8c2a4a",
+            title: "#a1305a",
+            accent: "#c9962e",
+            h_fg: "#a1305a",
+            heading: Heading::Caps,
+            frame: Frame::Dots("#a1305a"),
+            watermark: Some((Motif::Seated, "#c9962e", 0.10, 120.0)),
+            emblem: Some((Motif::Lotus, "#a1305a", 21.0)),
+            serif: true,
+            ..base
+        },
+        MidnightGold => Design {
+            paper: "#14213d",
+            paper_style: Paper::Vignette("#1b2d54", "#0d1630"),
+            desk: "#0b1020",
+            text: "#f4f1e6",
+            label: "#e0b94e",
+            title: "#e0b94e",
+            accent: "#c99a2e",
+            h_fg: "#e0b94e",
+            heading: Heading::Caps,
+            frame: Frame::Triple("#c99a2e", "#e0b94e"),
+            watermark: Some((Motif::Solid, "#e0b94e", 0.06, 130.0)),
+            emblem: Some((Motif::Line, "#e0b94e", 24.0)),
+            serif: true,
+            ..base
+        },
+        JadeScallop => Design {
+            paper: "#f1faf3",
+            paper_style: Paper::Wash("#f9fdf9", "#cfe9d6"),
+            desk: "#d8e5da",
+            text: "#16301f",
+            label: "#14633f",
+            title: "#14633f",
+            accent: "#b8860b",
+            h_fg: "#ffffff",
+            h_bg: "#14633f",
+            heading: Heading::Bar,
+            frame: Frame::Scallop("#b8860b", "#14633f"),
+            emblem: Some((Motif::Turban, "#14633f", 25.0)),
+            ..base
+        },
+        MonoTriple => Design {
+            paper: "#ffffff",
+            desk: "#ecebea",
+            text: "#222222",
+            label: "#333333",
+            title: "#222222",
+            accent: "#888888",
+            h_fg: "#222222",
+            heading: Heading::Centre,
+            frame: Frame::Triple("#222222", "#888888"),
+            emblem: Some((Motif::Line, "#333333", 22.0)),
+            serif: true,
+            ..base
+        },
         ClassicRed => Design {
             paper: "#ffffff",
             desk: "#eceaea",
@@ -432,6 +514,35 @@ fn frame_svg(f: Frame) -> String {
                 "{strands}<rect x='8' y='8' width='194' height='281' fill='none' stroke='{r}' stroke-width='.4' opacity='.7'/>"
             )
         }
+        Frame::Scallop(rule, sc) => {
+            let (x0, x1, y0, y1) = (10.0f32, 200.0f32, 10.0f32, 287.0f32);
+            let nx = 38.0f32;
+            let ny = 55.0f32;
+            let (sx, sy) = ((x1 - x0) / nx, (y1 - y0) / ny);
+            let (rx, ry) = (sx / 2.0, sy / 2.0);
+            let mut d = String::new();
+            d.push_str(&format!("M{x0} {y0}"));
+            for _ in 0..nx as i32 { d.push_str(&format!("a{rx} {rx} 0 0 0 {sx} 0")); }
+            for _ in 0..ny as i32 { d.push_str(&format!("a{ry} {ry} 0 0 0 0 {sy}")); }
+            for _ in 0..nx as i32 { d.push_str(&format!("a{rx} {rx} 0 0 0 {} 0", -sx)); }
+            for _ in 0..ny as i32 { d.push_str(&format!("a{ry} {ry} 0 0 0 0 {}", -sy)); }
+            d.push('Z');
+            format!(
+                "<rect x='15' y='15' width='180' height='267' fill='none' stroke='{rule}' stroke-width='.45'/>\
+                 <path d='{d}' fill='none' stroke='{sc}' stroke-width='.5'/>"
+            )
+        }
+        Frame::Dots(c) => format!(
+            "<rect x='7' y='7' width='196' height='283' fill='none' stroke='{c}' stroke-width='.5'/>\
+             <rect x='10' y='10' width='190' height='277' fill='none' stroke='{c}' stroke-width='1.1' \
+             stroke-linecap='round' stroke-dasharray='0.1 2.4'/>\
+             <rect x='13' y='13' width='184' height='271' fill='none' stroke='{c}' stroke-width='.3'/>"
+        ),
+        Frame::Triple(a, b) => format!(
+            "<rect x='6' y='6' width='198' height='285' fill='none' stroke='{a}' stroke-width='1.2'/>\
+             <rect x='8.4' y='8.4' width='193.2' height='280.2' fill='none' stroke='{b}' stroke-width='.3'/>\
+             <rect x='10' y='10' width='190' height='277' fill='none' stroke='{a}' stroke-width='.6'/>"
+        ),
         Frame::Band(g) => format!(
             "<defs><pattern id='b' width='9' height='10' patternUnits='userSpaceOnUse'>\
              <path d='M0 0H9L4.500 7Z' fill='{g}'/><circle cx='4.500' cy='8.800' r='.9' fill='{g}'/></pattern></defs>\
@@ -563,6 +674,9 @@ fn apply_theme(mut d: Design, t: ColorTheme) -> Design {
             Frame::Tiles(..) => Frame::Tiles(p.deep, p.accent, p.dk_light),
             Frame::Band(_) => Frame::Band(p.accent),
             Frame::Garland(..) => Frame::Garland(p.accent, p.dk_light),
+            Frame::Scallop(..) => Frame::Scallop(p.deep, p.accent),
+            Frame::Dots(_) => Frame::Dots(p.deep),
+            Frame::Triple(..) => Frame::Triple(p.deep, p.accent),
         };
     }
     let tint = if dark { p.dk_light } else { p.deep };

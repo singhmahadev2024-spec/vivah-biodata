@@ -235,10 +235,20 @@ pub enum TemplateKind {
     PeacockTeal,
     /// Sunrise saffron wash with scroll corners and the painted Ganesha.
     SunriseSaffron,
+    /// Saffron wash with a scalloped border.
+    KesariScallop,
+    /// Soft rose with a dotted border.
+    PearlDots,
+    /// Midnight navy with a triple gold rule.
+    MidnightGold,
+    /// Jade green with a scalloped border.
+    JadeScallop,
+    /// Black-and-grey triple rule, very formal.
+    MonoTriple,
 }
 
 impl TemplateKind {
-    pub const ALL: [TemplateKind; 17] = [
+    pub const ALL: [TemplateKind; 22] = [
         TemplateKind::RoyalMaroon,
         TemplateKind::HeritageParchment,
         TemplateKind::SaffronMarigold,
@@ -256,6 +266,11 @@ impl TemplateKind {
         TemplateKind::Sandalwood,
         TemplateKind::PeacockTeal,
         TemplateKind::SunriseSaffron,
+        TemplateKind::KesariScallop,
+        TemplateKind::PearlDots,
+        TemplateKind::MidnightGold,
+        TemplateKind::JadeScallop,
+        TemplateKind::MonoTriple,
     ];
 
     pub fn label(self) -> &'static str {
@@ -277,12 +292,20 @@ impl TemplateKind {
             TemplateKind::Sandalwood => "Sandalwood",
             TemplateKind::PeacockTeal => "Peacock Teal",
             TemplateKind::SunriseSaffron => "Sunrise Saffron",
+            TemplateKind::KesariScallop => "Kesari Scallop",
+            TemplateKind::PearlDots => "Pearl Dots",
+            TemplateKind::MidnightGold => "Midnight Gold",
+            TemplateKind::JadeScallop => "Jade Scallop",
+            TemplateKind::MonoTriple => "Mono Triple",
         }
     }
 
     pub fn category(self) -> Category {
         match self {
-            TemplateKind::RoyalMaroon | TemplateKind::IvoryGold | TemplateKind::RoyalPurple => {
+            TemplateKind::RoyalMaroon
+            | TemplateKind::IvoryGold
+            | TemplateKind::RoyalPurple
+            | TemplateKind::MidnightGold => {
                 Category::Royal
             }
             TemplateKind::NavyGold => Category::Modern,
@@ -290,14 +313,19 @@ impl TemplateKind {
             | TemplateKind::SaffronMarigold
             | TemplateKind::FestiveBanner
             | TemplateKind::Sandalwood
-            | TemplateKind::SunriseSaffron => Category::Traditional,
+            | TemplateKind::SunriseSaffron
+            | TemplateKind::KesariScallop => Category::Traditional,
             TemplateKind::RoseBlossom
             | TemplateKind::BlushOrnate
-            | TemplateKind::MarigoldGarland => Category::Floral,
+            | TemplateKind::MarigoldGarland
+            | TemplateKind::PearlDots => Category::Floral,
             TemplateKind::EmeraldTemple
             | TemplateKind::TurquoiseTile
-            | TemplateKind::PeacockTeal => Category::Regional,
-            TemplateKind::ClassicRed | TemplateKind::ClassicMinimal => Category::Minimal,
+            | TemplateKind::PeacockTeal
+            | TemplateKind::JadeScallop => Category::Regional,
+            TemplateKind::ClassicRed
+            | TemplateKind::ClassicMinimal
+            | TemplateKind::MonoTriple => Category::Minimal,
         }
     }
 
@@ -321,6 +349,11 @@ impl TemplateKind {
             TemplateKind::Sandalwood => "sandalwood",
             TemplateKind::PeacockTeal => "peacock-teal",
             TemplateKind::SunriseSaffron => "sunrise-saffron",
+            TemplateKind::KesariScallop => "kesari-scallop",
+            TemplateKind::PearlDots => "pearl-dots",
+            TemplateKind::MidnightGold => "midnight-gold",
+            TemplateKind::JadeScallop => "jade-scallop",
+            TemplateKind::MonoTriple => "mono-triple",
         }
     }
 }
