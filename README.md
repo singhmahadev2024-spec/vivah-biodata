@@ -86,7 +86,7 @@ Every push to `main` runs **Actions → Build all platforms** and produces these
 | Windows | `vivah-biodata-windows-x86_64.exe`, `BiodataApp_*_x64-setup.exe` | Portable exe (3 MB, needs the WebView2 runtime that ships with Windows 10/11) or the full installer. |
 | macOS (Apple Silicon) | `BiodataApp_*_aarch64.dmg` | Not notarised: right-click → Open the first time. |
 | Linux | `biodata-app_*_x86_64.AppImage`, `vivah-biodata-linux-x86_64` | AppImage runs anywhere; the plain binary needs `libwebkit2gtk-4.1`. |
-| Android (all phones, tablets, emulator) | `Vivah-Biodata.apk` | One universal app (arm64, armv7, x86_64), signed so you can sideload it (enable "install unknown apps"). |
+| Android (all phones, tablets, emulator) | `Vivah-Biodata.apk` | One universal app (arm64, x86_64, plus 32-bit ARM when it builds), signed so you can sideload it (enable "install unknown apps"). |
 | Android (Play Store) | `Vivah-Biodata-PlayStore-arm64.aab` | arm64 bundle; re-sign with your own upload key before submitting to Google Play. |
 
 **Enable the website on GitHub Pages (one-time):** repository *Settings → Pages → Build and deployment →

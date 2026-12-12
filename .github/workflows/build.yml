@@ -180,12 +180,14 @@ jobs:
   android-build:
     name: Android build (${{ matrix.arch }})
     runs-on: ubuntu-latest
+    # 32-bit ARM is a bonus for very old phones; it must not block the main app.
+    continue-on-error: ${{ matrix.optional == true }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - { arch: arm64, target: aarch64-linux-android }
-          - { arch: armv7, target: armv7-linux-androideabi }
+          - { arch: armv7, target: armv7-linux-androideabi, optional: true }
           - { arch: x86_64, target: x86_64-linux-android }
     defaults:
       run:
@@ -263,12 +265,13 @@ jobs:
           cp raw/arm64.apk merged.apk
           zip -q -d merged.apk 'META-INF/*' || true
           for a in armv7 x86_64; do
+            if [ ! -f "raw/$a.apk" ]; then echo "::warning::no $a build - skipped"; continue; fi
             rm -rf "x-$a" && mkdir "x-$a" && unzip -q "raw/$a.apk" 'lib/*' -d "x-$a"
             (cd "x-$a" && zip -q -0 -r -X "$GITHUB_WORKSPACE/merged.apk" lib)
           done
           echo "Native libraries inside the merged APK:"
           unzip -l merged.apk | grep -E 'lib/[^/]+/.+\.so' || true
-          for abi in arm64-v8a armeabi-v7a x86_64; do
+          for abi in arm64-v8a x86_64; do
             unzip -l merged.apk | grep -q "lib/$abi/" || { echo "::error::missing $abi in merged APK"; exit 1; }
           done
       # Phones refuse unsigned APKs. Sign with the repository's own key when the secrets exist
