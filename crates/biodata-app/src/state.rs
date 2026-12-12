@@ -18,6 +18,8 @@ pub enum Dialog {
     Templates,
     Save,
     Library,
+    /// Browse the 100 generated Ganesha designs (true = page-top emblem, false = background).
+    ArtBrowser(bool),
 }
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]

@@ -539,7 +539,7 @@ mod tests {
     #[test]
     fn every_art_choice_renders() {
         use crate::model::Art;
-        for a in Art::ALL {
+        for a in Art::ALL.into_iter().chain(Art::generated()) {
             let mut b = sample();
             b.settings.emblem_art = a;
             b.settings.watermark_art = a;

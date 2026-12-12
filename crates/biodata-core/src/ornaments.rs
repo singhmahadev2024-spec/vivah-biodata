@@ -430,3 +430,249 @@ pub fn build(d: Decor) -> Canvas {
     g.push_str("</g>");
     (w, h, g)
 }
+
+// ───────────────────────── 100 generated designs ─────────────────────────
+// 10 outline shapes × 10 trims. Each design is a Ganesha drawing inside the outline, with the trim
+// (dots, beads, scallops, petals, rays, stars, leaves, lozenges, finials) set along the edge.
+
+pub const GEN_COUNT: u8 = 100;
+const SHAPES: [&str; 10] = [
+    "Circle", "Wide oval", "Tall oval", "Squircle", "Diamond", "Soft diamond", "Hexagon", "Octagon", "Arch", "Shield",
+];
+const TRIMS: [&str; 10] = [
+    "Plain", "Dotted", "Beaded", "Scallop", "Petal", "Ray", "Star", "Leaf", "Lozenge", "Finial",
+];
+
+/// Display name of generated design `i` (0..100).
+pub fn gen_label(i: u8) -> String {
+    let i = (i % GEN_COUNT) as usize;
+    format!("{} · {}", SHAPES[i / 10], TRIMS[i % 10])
+}
+
+pub fn gen_height(i: u8) -> f32 {
+    match (i % GEN_COUNT) / 10 {
+        1 => 24.0,
+        8 | 9 => 29.0,
+        _ => 27.0,
+    }
+}
+
+type P = (f32, f32);
+
+fn superellipse(a: f32, b: f32, n: f32, steps: usize) -> Vec<P> {
+    (0..steps)
+        .map(|k| {
+            let t = k as f32 * TAU / steps as f32;
+            let (c, s) = (t.cos(), t.sin());
+            (350.0 + a * c.signum() * c.abs().powf(2.0 / n), 350.0 + b * s.signum() * s.abs().powf(2.0 / n))
+        })
+        .collect()
+}
+
+fn polygon_dense(r: f32, sides: usize, rot: f32, per_edge: usize) -> Vec<P> {
+    let v = regular(350.0, 350.0, r, sides, rot);
+    let mut out = Vec::new();
+    for i in 0..sides {
+        let (a, b) = (v[i], v[(i + 1) % sides]);
+        for k in 0..per_edge {
+            let t = k as f32 / per_edge as f32;
+            out.push((a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t));
+        }
+    }
+    out
+}
+
+fn arch_outline() -> Vec<P> {
+    let mut v = Vec::new();
+    for k in 0..=12 {
+        v.push((70.0, 680.0 - k as f32 * 29.0)); // left side up to y=332
+    }
+    for k in 1..48 {
+        let t = PI - k as f32 * PI / 48.0; // over the top, left→right
+        v.push((350.0 + 280.0 * t.cos(), 332.0 - 280.0 * t.sin()));
+    }
+    for k in 0..=12 {
+        v.push((630.0, 332.0 + k as f32 * 29.0));
+    }
+    for k in 1..24 {
+        v.push((630.0 - k as f32 * 560.0 / 24.0, 680.0));
+    }
+    v
+}
+
+fn shield_outline() -> Vec<P> {
+    let mut v = Vec::new();
+    for k in 0..20 {
+        v.push((70.0 + k as f32 * 560.0 / 20.0, 60.0));
+    }
+    for k in 0..10 {
+        v.push((630.0, 60.0 + k as f32 * 32.0));
+    }
+    for k in 0..30 {
+        let t = k as f32 / 30.0;
+        // quadratic curve (630,380) → (350,690) via (630,590)
+        let (x, y) = ((1.0 - t).powi(2) * 630.0 + 2.0 * t * (1.0 - t) * 630.0 + t * t * 350.0, (1.0 - t).powi(2) * 380.0 + 2.0 * t * (1.0 - t) * 590.0 + t * t * 690.0);
+        v.push((x, y));
+    }
+    for k in 0..30 {
+        let t = k as f32 / 30.0;
+        let (x, y) = ((1.0 - t).powi(2) * 350.0 + 2.0 * t * (1.0 - t) * 70.0 + t * t * 70.0, (1.0 - t).powi(2) * 690.0 + 2.0 * t * (1.0 - t) * 590.0 + t * t * 380.0);
+        v.push((x, y));
+    }
+    for k in 0..10 {
+        v.push((70.0, 380.0 - k as f32 * 32.0));
+    }
+    v
+}
+
+/// Points with outward unit normals.
+fn with_normals(pts: &[P]) -> Vec<(P, P)> {
+    let n = pts.len();
+    let (cx, cy) = pts.iter().fold((0.0, 0.0), |a, p| (a.0 + p.0, a.1 + p.1));
+    let (cx, cy) = (cx / n as f32, cy / n as f32);
+    (0..n)
+        .map(|i| {
+            let (p, q, r) = (pts[(i + n - 1) % n], pts[i], pts[(i + 1) % n]);
+            let (tx, ty) = (r.0 - p.0, r.1 - p.1);
+            let l = (tx * tx + ty * ty).sqrt().max(1e-3);
+            let mut nm = (ty / l, -tx / l);
+            if nm.0 * (q.0 - cx) + nm.1 * (q.1 - cy) < 0.0 {
+                nm = (-nm.0, -nm.1);
+            }
+            (q, nm)
+        })
+        .collect()
+}
+
+fn offset_path(pn: &[(P, P)], d: f32) -> String {
+    let mut s = String::new();
+    for (i, ((x, y), (nx, ny))) in pn.iter().enumerate() {
+        s.push_str(&format!("{}{} {}", if i == 0 { "M" } else { "L" }, f(x + nx * d), f(y + ny * d)));
+    }
+    s.push('Z');
+    s
+}
+
+/// `count` points spaced evenly by arc length along the outline.
+fn stations(pn: &[(P, P)], count: usize) -> Vec<(P, P)> {
+    let n = pn.len();
+    let mut cum = vec![0.0f32];
+    for i in 0..n {
+        let (a, b) = (pn[i].0, pn[(i + 1) % n].0);
+        cum.push(cum[i] + ((b.0 - a.0).powi(2) + (b.1 - a.1).powi(2)).sqrt());
+    }
+    let total = cum[n];
+    let mut out = Vec::new();
+    let mut j = 0;
+    for k in 0..count {
+        let target = total * k as f32 / count as f32;
+        while j + 1 < n && cum[j + 1] < target {
+            j += 1;
+        }
+        let seg = (cum[j + 1] - cum[j]).max(1e-3);
+        let t = ((target - cum[j]) / seg).clamp(0.0, 1.0);
+        let (a, b) = (pn[j], pn[(j + 1) % n]);
+        let p = (a.0.0 + (b.0.0 - a.0.0) * t, a.0.1 + (b.0.1 - a.0.1) * t);
+        let nm = (a.1.0 + (b.1.0 - a.1.0) * t, a.1.1 + (b.1.1 - a.1.1) * t);
+        let l = (nm.0 * nm.0 + nm.1 * nm.1).sqrt().max(1e-3);
+        out.push((p, (nm.0 / l, nm.1 / l)));
+    }
+    out
+}
+
+pub fn build_gen(i: u8) -> Canvas {
+    let i = (i % GEN_COUNT) as usize;
+    let (shape, trim) = (i / 10, i % 10);
+    let (outline, bx): (Vec<P>, (f32, f32, f32, f32)) = match shape {
+        0 => (superellipse(285.0, 285.0, 2.0, 120), (350.0, 350.0, 400.0, 400.0)),
+        1 => (superellipse(305.0, 235.0, 2.0, 120), (350.0, 350.0, 390.0, 330.0)),
+        2 => (superellipse(235.0, 305.0, 2.0, 120), (350.0, 350.0, 330.0, 410.0)),
+        3 => (superellipse(285.0, 285.0, 4.0, 120), (350.0, 350.0, 440.0, 440.0)),
+        4 => (superellipse(300.0, 300.0, 1.0, 120), (350.0, 350.0, 340.0, 340.0)),
+        5 => (superellipse(295.0, 295.0, 1.45, 120), (350.0, 350.0, 390.0, 390.0)),
+        6 => (polygon_dense(295.0, 6, 0.0, 20), (350.0, 350.0, 430.0, 410.0)),
+        7 => (polygon_dense(300.0, 8, PI / 8.0, 15), (350.0, 350.0, 440.0, 440.0)),
+        8 => (arch_outline(), (350.0, 410.0, 410.0, 440.0)),
+        _ => (shield_outline(), (350.0, 340.0, 410.0, 440.0)),
+    };
+    let base = [Motif::Solid, Motif::Line, Motif::Lotus, Motif::Turban, Motif::Seated][(shape + trim * 2) % 5];
+    let pn = with_normals(&outline);
+    let mut g = String::from("<g>");
+    // frame: thick band + hairline
+    g.push_str(&format!(
+        "<path fill=\"#000\" fill-rule=\"evenodd\" d=\"{}{}\"/>",
+        offset_path(&pn, 0.0),
+        offset_path(&pn, -13.0)
+    ));
+    g.push_str(&format!(
+        "<path fill=\"#000\" fill-rule=\"evenodd\" d=\"{}{}\"/>",
+        offset_path(&pn, -26.0),
+        offset_path(&pn, -29.0)
+    ));
+    let ang = |nm: P| nm.0.atan2(-nm.1).to_degrees();
+    match trim {
+        1 => {
+            for (p, n) in stations(&pn, 64) {
+                g.push_str(&dot(p.0 + n.0 * 24.0, p.1 + n.1 * 24.0, 6.0));
+            }
+        }
+        2 => {
+            for (p, n) in stations(&pn, 40) {
+                g.push_str(&dot(p.0 + n.0 * 6.0, p.1 + n.1 * 6.0, 13.0));
+            }
+        }
+        3 => {
+            for (p, n) in stations(&pn, 38) {
+                g.push_str(&ring(p.0 + n.0 * 16.0, p.1 + n.1 * 16.0, 21.0, 16.0));
+            }
+        }
+        4 => {
+            for (p, n) in stations(&pn, 30) {
+                g.push_str(&leaf(p.0 + n.0 * 4.0, p.1 + n.1 * 4.0, 56.0, 15.0, ang(n)));
+            }
+        }
+        5 => {
+            for (p, n) in stations(&pn, 36) {
+                g.push_str(&format!(
+                    "<path fill=\"#000\" transform=\"translate({} {}) rotate({})\" d=\"M-11 0L0 -50L11 0Z\"/>",
+                    f(p.0 + n.0 * 4.0), f(p.1 + n.1 * 4.0), f(ang(n))
+                ));
+            }
+        }
+        6 => {
+            for (p, n) in stations(&pn, 12) {
+                g.push_str(&star(p.0 + n.0 * 30.0, p.1 + n.1 * 30.0, 21.0, 8.0, 8));
+            }
+            for (p, n) in stations(&pn, 48) {
+                g.push_str(&dot(p.0 + n.0 * 20.0, p.1 + n.1 * 20.0, 3.5));
+            }
+        }
+        7 => {
+            for (p, n) in stations(&pn, 22) {
+                let a = ang(n);
+                g.push_str(&leaf(p.0 + n.0 * 4.0, p.1 + n.1 * 4.0, 52.0, 13.0, a + 55.0));
+                g.push_str(&leaf(p.0 + n.0 * 4.0, p.1 + n.1 * 4.0, 52.0, 13.0, a - 55.0));
+            }
+        }
+        8 => {
+            for (p, n) in stations(&pn, 24) {
+                g.push_str(&format!(
+                    "<rect x=\"-10\" y=\"-10\" width=\"20\" height=\"20\" fill=\"#000\" transform=\"translate({} {}) rotate({})\"/>",
+                    f(p.0 + n.0 * 24.0), f(p.1 + n.1 * 24.0), f(45.0 + ang(n))
+                ));
+            }
+        }
+        9 => {
+            for (p, n) in stations(&pn, 56) {
+                g.push_str(&dot(p.0 + n.0 * 20.0, p.1 + n.1 * 20.0, 4.5));
+            }
+            for (p, n) in stations(&pn, 4) {
+                g.push_str(&leaf(p.0 + n.0 * 4.0, p.1 + n.1 * 4.0, 58.0, 22.0, ang(n)));
+            }
+        }
+        _ => {}
+    }
+    g.push_str(&nest(base, bx.0 - bx.2 / 2.0, bx.1 - bx.3 / 2.0, bx.2, bx.3));
+    g.push_str("</g>");
+    (700.0, 700.0, g)
+}

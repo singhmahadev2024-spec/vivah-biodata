@@ -164,11 +164,15 @@ pub fn Editor() -> Element {
                         ArtButton { key: "e-{a.label()}", art: a, on: s.emblem_art == a, top: true }
                     }
                 }
-                p { class: "sub", "Decorated designs ({biodata_core::Decor::ALL.len() + 4})" }
+                p { class: "sub", "Decorated designs ({biodata_core::Decor::ALL.len() + 4} here, 100 more below)" }
                 div { class: "artgrid",
                     for a in Art::ALL.into_iter().filter(|a| a.is_decorated()) {
                         ArtButton { key: "e-{a.label()}", art: a, on: s.emblem_art == a, top: true }
                     }
+                }
+                button { class: "btn wide", onclick: move |_| st.dialog.set(Dialog::ArtBrowser(true)),
+                    if let Art::Gen(_) = s.emblem_art { "✓ " }
+                    "Browse 100 more decorated designs…"
                 }
             }
             div { class: "full",
@@ -177,6 +181,10 @@ pub fn Editor() -> Element {
                     for a in Art::ALL.into_iter().filter(|a| a.is_vector()) {
                         ArtButton { key: "w-{a.label()}", art: a, on: s.watermark_art == a, top: false }
                     }
+                }
+                button { class: "btn wide", onclick: move |_| st.dialog.set(Dialog::ArtBrowser(false)),
+                    if let Art::Gen(_) = s.watermark_art { "✓ " }
+                    "Browse 100 more decorated backgrounds…"
                 }
             }
         }

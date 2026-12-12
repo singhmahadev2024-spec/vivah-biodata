@@ -459,9 +459,16 @@ pub enum Art {
     Flanked,
     /// One of the twenty decorated designs.
     Decor(crate::ornaments::Decor),
+    /// One of 100 generated decorated designs (0..100).
+    Gen(u8),
 }
 
 impl Art {
+    /// All 100 generated decorated designs.
+    pub fn generated() -> impl Iterator<Item = Art> {
+        (0..crate::ornaments::GEN_COUNT).map(Art::Gen)
+    }
+
     pub const ALL: [Art; 33] = [
         Art::Template,
         Art::None,
@@ -513,12 +520,20 @@ impl Art {
             Art::Petals => "Lotus petals",
             Art::Flanked => "With swastik",
             Art::Decor(d) => d.label(),
+            Art::Gen(_) => "Decorated",
+        }
+    }
+    /// Display name; unlike `label` this distinguishes the 100 generated designs.
+    pub fn name(self) -> String {
+        match self {
+            Art::Gen(i) => crate::ornaments::gen_label(i),
+            a => a.label().to_string(),
         }
     }
     /// Only vector art can be used as a faint page watermark.
     /// Decorated (ornament + Ganesha) designs, as opposed to plain images.
     pub fn is_decorated(self) -> bool {
-        matches!(self, Art::Medallion | Art::Arch | Art::Petals | Art::Flanked | Art::Decor(_))
+        matches!(self, Art::Medallion | Art::Arch | Art::Petals | Art::Flanked | Art::Decor(_) | Art::Gen(_))
     }
     pub fn is_vector(self) -> bool {
         !matches!(self, Art::Painting | Art::Leaf)

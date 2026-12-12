@@ -85,6 +85,7 @@ fn App() -> Element {
                 Dialog::Templates => rsx! { Gallery {} },
                 Dialog::Save => rsx! { dialogs::SaveDialog {} },
                 Dialog::Library => rsx! { dialogs::LibraryDialog {} },
+                Dialog::ArtBrowser(top) => rsx! { dialogs::ArtBrowserDialog { top } },
             }
         }
     }

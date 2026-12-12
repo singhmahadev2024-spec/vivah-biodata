@@ -767,6 +767,7 @@ fn art_motif(a: Art) -> Option<Motif> {
         Art::Petals => Some(Motif::Petals),
         Art::Flanked => Some(Motif::Flanked),
         Art::Decor(x) => Some(Motif::Decor(x)),
+        Art::Gen(i) => Some(Motif::Gen(i)),
     }
 }
 
@@ -788,6 +789,7 @@ pub fn resolve(s: &Settings) -> Design {
                     Motif::Flanked => 20.0,
                     Motif::Medallion | Motif::Petals => 27.0,
                     Motif::Decor(x) => x.height(),
+                    Motif::Gen(i) => crate::ornaments::gen_height(i),
                     _ => 24.0,
                 };
                 d.emblem = Some((m, ink, h));

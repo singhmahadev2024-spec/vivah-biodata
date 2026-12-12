@@ -3,7 +3,8 @@
 use super::widgets::Modal;
 use crate::platform;
 use crate::state::{AppState, Dialog, LibraryEntry};
-use biodata_core::{render_html, render_text, Biodata};
+use biodata_core::design::art_preview_uri;
+use biodata_core::{render_html, render_text, Art, Biodata};
 use dioxus::prelude::*;
 
 #[component]
@@ -256,6 +257,45 @@ pub fn LibraryDialog() -> Element {
                             },
                             "✕"
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// All 100 generated decorated designs, for the page-top emblem or the faint background.
+#[component]
+pub fn ArtBrowserDialog(top: bool) -> Element {
+    let mut st = use_context::<AppState>();
+    let current = {
+        let b = st.bio.read();
+        if top { b.settings.emblem_art } else { b.settings.watermark_art }
+    };
+    let title: &'static str = if top {
+        "100 decorated Ganesha designs – page top"
+    } else {
+        "100 decorated Ganesha designs – background"
+    };
+    rsx! {
+        Modal { title, wide: true,
+            div { class: "artgrid big",
+                for a in Art::generated() {
+                    button {
+                        key: "{a.name()}",
+                        class: if a == current { "art on" } else { "art" },
+                        title: "{a.name()}",
+                        onclick: move |_| {
+                            {
+                                let mut b = st.bio.write();
+                                if top { b.settings.emblem_art = a } else { b.settings.watermark_art = a }
+                            }
+                            st.dialog.set(Dialog::None);
+                        },
+                        if let Some(u) = art_preview_uri(a) {
+                            img { src: "{u}", alt: "" }
+                        }
+                        span { "{a.name()}" }
                     }
                 }
             }

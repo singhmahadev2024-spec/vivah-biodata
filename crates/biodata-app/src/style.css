@@ -125,3 +125,8 @@ ul.lib li{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px so
 .art .none{width:52px;height:52px;display:grid;place-items:center;font-size:1.4rem;color:var(--muted)}
 .art:hover{border-color:var(--gold);background:#fffdf4}
 .art.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold);color:var(--maroon);font-weight:600}
+.artgrid.big{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.artgrid.big .art img{width:72px;height:72px}
+.btn.wide{width:100%;margin-top:10px}
+.btn.wide{background:#fffdf4;color:var(--maroon);border:1px solid var(--gold);font-weight:600;padding:10px}
+.btn.wide:hover{background:#fff3cf}
