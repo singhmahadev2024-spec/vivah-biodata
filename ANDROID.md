@@ -3,13 +3,12 @@
 The Android app is built by GitHub Actions (workflow **Build all platforms**) on every push to `main`.
 
 ## Install on your phone (sideload)
-1. Open the repository on GitHub → **Actions** → the latest green **Build all platforms** run.
-2. Under **Artifacts** download **android-arm64** (almost every phone from the last ten years).
-   Use **android-x86_64-emulator** only for the Android emulator on a PC.
-3. Unzip it and copy `vivah-biodata-android-arm64.apk` to the phone, open it and allow
-   "install unknown apps" when asked.
+There is **one app for every phone**: `Vivah-Biodata.apk` contains 64-bit ARM, 32-bit ARM and x86_64 code, so the same file installs on any Android 7.0+ phone, tablet or emulator.
+1. Open the repository on GitHub → **Actions** → the latest green **Build all platforms** run (or the **Releases** page).
+2. Under **Artifacts** download **Vivah-Biodata-Android** and unzip it.
+3. Copy `Vivah-Biodata.apk` to the phone, open it and allow "install unknown apps" when asked.
 
-The `.aab` in the same artifact is the Play Store bundle.
+`Vivah-Biodata-PlayStore-arm64.aab` in the same download is the Play Store bundle.
 
 ## Signing key (recommended, one-time)
 Without a key the workflow signs with a throw-away one, so each new build must be installed after

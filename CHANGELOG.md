@@ -2,6 +2,7 @@
 
 ## 0.4.0
 
+- Android: one universal `Vivah-Biodata.apk` (arm64 + armv7 + x86_64) instead of separate per-architecture files.
 - 6 new templates with a large Ganesha as the page background (Dawn, Temple, Midnight, Lotus, Emerald, Ivory Line) - 32 designs in total.
 - New `biodata-server`: event collector and password-protected admin panel (overview, live events, sessions, delete/purge, CSV export). Data is deleted automatically after 7 days. See ADMIN.md.
 - Opt-in anonymous usage statistics in the apps (only active when built with `VIVAH_ANALYTICS_URL`); biodata content is never sent.

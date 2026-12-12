@@ -177,15 +177,16 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  android:
-    name: Android (${{ matrix.arch }})
+  android-build:
+    name: Android build (${{ matrix.arch }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
           - { arch: arm64, target: aarch64-linux-android }
-          - { arch: x86_64-emulator, target: x86_64-linux-android }
+          - { arch: armv7, target: armv7-linux-androideabi }
+          - { arch: x86_64, target: x86_64-linux-android }
     defaults:
       run:
         shell: bash
@@ -215,20 +216,65 @@ jobs:
       - name: Build Android package
         working-directory: crates/biodata-app
         run: dx bundle --android --release --target ${{ matrix.target }}
-      - name: Stage packages
+      - name: Stage raw packages
         run: |
-          mkdir -p dist
-          AAB=$(find target/dx -path '*outputs/bundle/release/*' -name '*.aab' | head -n1)
+          mkdir -p raw
           APK=$(find target/dx -path '*outputs/apk/*' -name '*.apk' | head -n1)
-          test -n "$AAB" && test -n "$APK"
-          cp "$AAB" "dist/vivah-biodata-android-${{ matrix.arch }}.aab"
-          cp "$APK" "dist/vivah-biodata-android-${{ matrix.arch }}.apk"
-          echo "APK_SRC=$APK" >> "$GITHUB_ENV"
-          ls -la dist
+          test -n "$APK"
+          cp "$APK" "raw/${{ matrix.arch }}.apk"
+          AAB=$(find target/dx -path '*outputs/bundle/release/*' -name '*.aab' | head -n1)
+          if [ -n "$AAB" ]; then cp "$AAB" "raw/${{ matrix.arch }}.aab"; fi
+          ls -la raw
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-raw-${{ matrix.arch }}
+          path: raw/*
+          if-no-files-found: error
+          retention-days: 3
+
+  android:
+    name: Android (one universal app)
+    needs: android-build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: android-raw-*
+          path: raw
+          merge-multiple: true
+      - name: Merge all CPU architectures into a single APK
+        run: |
+          set -e
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKM=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n1)
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "build-tools;34.0.0" > /dev/null
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          ls -la raw
+          # Every per-architecture build has identical code/resources; only lib/<abi>/ differs.
+          # Start from the arm64 build and add the other native libraries without re-compressing anything else.
+          cp raw/arm64.apk merged.apk
+          zip -q -d merged.apk 'META-INF/*' || true
+          for a in armv7 x86_64; do
+            rm -rf "x-$a" && mkdir "x-$a" && unzip -q "raw/$a.apk" 'lib/*' -d "x-$a"
+            (cd "x-$a" && zip -q -0 -r -X "$GITHUB_WORKSPACE/merged.apk" lib)
+          done
+          echo "Native libraries inside the merged APK:"
+          unzip -l merged.apk | grep -E 'lib/[^/]+/.+\.so' || true
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -l merged.apk | grep -q "lib/$abi/" || { echo "::error::missing $abi in merged APK"; exit 1; }
+          done
       # Phones refuse unsigned APKs. Sign with the repository's own key when the secrets exist
       # (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS) so updates install
       # over older versions; otherwise use a throw-away key (fine for sideloading and testing).
-      - name: Sign APK for installing
+      - name: Sign
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -236,7 +282,8 @@ jobs:
         run: |
           set -e
           BT="$ANDROID_HOME/build-tools/34.0.0"
-          OUT="dist/vivah-biodata-android-${{ matrix.arch }}.apk"
+          mkdir -p dist
+          OUT="dist/Vivah-Biodata.apk"
           if [ -n "$KS_B64" ]; then
             echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"; PASS="$KS_PASS"; ALIAS="${KS_ALIAS:-vivah}"
             echo "Signing with the repository key."
@@ -246,13 +293,15 @@ jobs:
               -validity 10000 -storepass "$PASS" -keypass "$PASS" -dname "CN=Vivah Biodata, O=Vivah, C=IN"
             echo "::warning::No release key set - APK signed with a throw-away key; uninstall the old app before installing a new build."
           fi
-          "$BT/zipalign" -f -p 4 "$APK_SRC" "$RUNNER_TEMP/aligned.apk"
+          "$BT/zipalign" -f -p 4 merged.apk "$RUNNER_TEMP/aligned.apk"
           "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$ALIAS" \
             --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --out "$OUT" "$RUNNER_TEMP/aligned.apk"
           "$BT/apksigner" verify --verbose "$OUT" | head -8
+          [ -f raw/arm64.aab ] && cp raw/arm64.aab dist/Vivah-Biodata-PlayStore-arm64.aab || true
+          ls -la dist
       - uses: actions/upload-artifact@v4
         with:
-          name: android-${{ matrix.arch }}
+          name: Vivah-Biodata-Android
           path: dist/*
           if-no-files-found: error
 
