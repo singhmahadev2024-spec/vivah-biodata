@@ -65,6 +65,44 @@ pub async fn sleep_ms(ms: u32) {
 /// Save a text file. Returns a short message for the status bar.
 /// On Android this goes through the native bridge (MediaStore Downloads); elsewhere a normal download.
 pub async fn download(name: &str, mime: &str, text: String) -> String {
+    #[cfg(feature = "desktop")]
+    {
+        let _ = mime;
+        return save_desktop(name, text.as_bytes());
+    }
+    #[cfg(not(feature = "desktop"))]
+    download_js(name, mime, text).await
+}
+
+/// Desktop web views ignore download links, so the app writes the file itself
+/// (Downloads/Vivah Biodata, never overwriting an existing file).
+#[cfg(feature = "desktop")]
+fn save_desktop(name: &str, bytes: &[u8]) -> String {
+    let base = dirs::download_dir().or_else(dirs::document_dir).or_else(dirs::home_dir);
+    let Some(base) = base else { return "Couldn't find a folder to save into.".into() };
+    let dir = base.join("Vivah Biodata");
+    if std::fs::create_dir_all(&dir).is_err() {
+        return "Couldn't create the Vivah Biodata folder.".into();
+    }
+    let clean: String = name.chars().map(|c| if "/\\:*?\"<>|".contains(c) { '_' } else { c }).collect();
+    let (stem, ext) = match clean.rsplit_once('.') {
+        Some((s, e)) => (s.to_string(), format!(".{e}")),
+        None => (clean.clone(), String::new()),
+    };
+    let mut path = dir.join(&clean);
+    let mut n = 2;
+    while path.exists() {
+        path = dir.join(format!("{stem} ({n}){ext}"));
+        n += 1;
+    }
+    match std::fs::write(&path, bytes) {
+        Ok(()) => format!("Saved to {}", path.display()),
+        Err(_) => "Couldn't save the file.".into(),
+    }
+}
+
+#[cfg(not(feature = "desktop"))]
+async fn download_js(name: &str, mime: &str, text: String) -> String {
     let mut ev = document::eval(
         r#"
 var name = await dioxus.recv(); var mime = await dioxus.recv(); var text = await dioxus.recv();
@@ -89,6 +127,22 @@ if (N && N.saveText) {
 
 /// Save a `data:` URL (e.g. the PNG picture).
 pub async fn download_data_url(name: &str, mime: &str, data_url: String) -> String {
+    #[cfg(feature = "desktop")]
+    {
+        use base64::Engine;
+        let _ = mime;
+        let b64 = data_url.split_once(',').map(|x| x.1).unwrap_or("");
+        return match base64::engine::general_purpose::STANDARD.decode(b64) {
+            Ok(bytes) => save_desktop(name, &bytes),
+            Err(_) => "Couldn't save the file.".into(),
+        };
+    }
+    #[cfg(not(feature = "desktop"))]
+    download_data_url_js(name, mime, data_url).await
+}
+
+#[cfg(not(feature = "desktop"))]
+async fn download_data_url_js(name: &str, mime: &str, data_url: String) -> String {
     let mut ev = document::eval(
         r#"
 var name = await dioxus.recv(); var mime = await dioxus.recv(); var url = await dioxus.recv();
@@ -137,6 +191,13 @@ try {
     )
     .await
     .filter(|s| s.starts_with("data:image/png"))
+}
+
+/// Build a PDF (one sharp image per page) from the preview, with no print dialog involved.
+/// Returns a `data:application/pdf;base64,…` URL.
+pub async fn export_pdf(paper: &str) -> Option<String> {
+    let js = include_str!("pdf.js").replace("__PAPER__", paper);
+    pick(&js).await.filter(|s| s.starts_with("data:application/pdf"))
 }
 
 async fn pick(js: &str) -> Option<String> {

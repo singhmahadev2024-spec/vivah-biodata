@@ -537,6 +537,21 @@ mod tests {
     }
 
     #[test]
+    fn every_art_choice_renders() {
+        use crate::model::Art;
+        for a in Art::ALL {
+            let mut b = sample();
+            b.settings.emblem_art = a;
+            b.settings.watermark_art = a;
+            let h = render_html(&b, None);
+            assert!(h.contains("</html>"), "{a:?}");
+            if a.is_vector() && a != Art::None && a != Art::Template {
+                assert!(crate::design::art_preview_uri(a).unwrap().starts_with("data:image/svg+xml"));
+            }
+        }
+    }
+
+    #[test]
     fn letter_paper_sets_page_size() {
         let mut b = sample();
         b.settings.paper = crate::model::PaperSize::Letter;

@@ -37,6 +37,10 @@ fn pair(t: TemplateKind) -> (&'static [u8], &'static [u8]) {
         MidnightGold => pair!("midnight-gold"),
         JadeScallop => pair!("jade-scallop"),
         MonoTriple => pair!("mono-triple"),
+        TempleArch => pair!("temple-arch"),
+        PetalBlush => pair!("petal-blush"),
+        RoyalMedallion => pair!("royal-medallion"),
+        ShubhLabh => pair!("shubh-labh"),
     }
 }
 

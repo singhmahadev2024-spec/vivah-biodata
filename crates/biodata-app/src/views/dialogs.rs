@@ -31,8 +31,27 @@ pub fn SaveDialog() -> Element {
         Modal { title: t.save_share, wide: true,
             div { class: "optgrid",
                 Choice {
+                    icon: "📕", title: "PDF file",
+                    desc: "Saves a ready PDF straight to your device – no print dialog needed.",
+                    onclick: move |_| {
+                        let name = format!("{}.pdf", st.file_stem());
+                        let paper = st.bio.read().settings.paper.css().to_lowercase();
+                        st.say("Preparing the PDF…");
+                        spawn(async move {
+                            match platform::export_pdf(&paper).await {
+                                Some(url) => {
+                                    let m = platform::download_data_url(&name, "application/pdf", url).await;
+                                    st.dialog.set(Dialog::None);
+                                    st.say(m);
+                                }
+                                None => st.say("Couldn't create the PDF here – try “Print…” and choose Save as PDF."),
+                            }
+                        });
+                    },
+                }
+                Choice {
                     icon: "🖨️", title: t.print_pdf,
-                    desc: "Opens the print dialog – choose “Save as PDF”.",
+                    desc: "Opens the print dialog (text stays selectable).",
                     onclick: move |_| {
                         st.dialog.set(Dialog::None);
                         spawn(async move {

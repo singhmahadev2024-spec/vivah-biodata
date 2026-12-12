@@ -18,9 +18,10 @@ crates/
   (machine-assisted – native-speaker review welcome; see `labels_more.rs`); Santali and Manipuri print English
   field names but accept values in Ol Chiki / Meitei Mayek. Optional *phonetic typing* (type `namaste ` → नमस्ते)
   for Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada and Malayalam.
-- 22 designs × 9 colour themes × with/without photo (Royal, Traditional, Floral, Modern, Regional, Minimal), browsable by category in the template gallery. Backgrounds are vector
+- 26 designs × 9 colour themes × with/without photo (Royal, Traditional, Floral, Modern, Regional, Minimal), browsable by category in the template gallery. Backgrounds are vector
   artwork traced from the supplied Ganesha images (sharp at any print size), frames and watermarks repeat on every page.
-- Pick any Ganesha artwork (7 images) separately for the page top and the faint watermark, independent of the template.
+- One-tap **PDF file** (built inside the app, no print dialog – works on Android, desktop and web). Desktop saves go to Downloads/Vivah Biodata.
+- Pick any Ganesha artwork (11 designs: ornate, line art, lotus, turban, seated, painting, banyan leaf, medallion, temple arch, lotus petals, swastik-flanked) separately for the page top and the faint watermark, independent of the template.
 - Every field is printed on its own line, grouped by section (Personal, Horoscope, Education, Family, Contact);
   rows never split across pages and the on-screen preview paginates exactly like the PDF.
 - Save & share: Print/PDF, standalone HTML, JSON backup, plain text, copy, WhatsApp, system share, email,
@@ -124,3 +125,6 @@ Source code is dual-licensed under **MIT OR GPL-3.0-only** – use either; see `
 The deity artwork in `assets/` was supplied by the project owner and is **not** covered by those licences
 (see `NOTICE`); replace it with artwork you hold rights to before commercial redistribution.
 `tools/process_assets.py` rebuilds the motifs and `tools/gen_thumbnails.sh` the gallery thumbnails.
+
+
+Android install and signing: see [ANDROID.md](ANDROID.md).

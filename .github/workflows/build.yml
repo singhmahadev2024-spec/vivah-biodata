@@ -198,7 +198,33 @@ jobs:
           test -n "$AAB" && test -n "$APK"
           cp "$AAB" "dist/vivah-biodata-android-${{ matrix.arch }}.aab"
           cp "$APK" "dist/vivah-biodata-android-${{ matrix.arch }}.apk"
+          echo "APK_SRC=$APK" >> "$GITHUB_ENV"
           ls -la dist
+      # Phones refuse unsigned APKs. Sign with the repository's own key when the secrets exist
+      # (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS) so updates install
+      # over older versions; otherwise use a throw-away key (fine for sideloading and testing).
+      - name: Sign APK for installing
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -e
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          OUT="dist/vivah-biodata-android-${{ matrix.arch }}.apk"
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"; PASS="$KS_PASS"; ALIAS="${KS_ALIAS:-vivah}"
+            echo "Signing with the repository key."
+          else
+            PASS=vivah-sideload; ALIAS=vivah
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -alias vivah -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass "$PASS" -keypass "$PASS" -dname "CN=Vivah Biodata, O=Vivah, C=IN"
+            echo "::warning::No release key set - APK signed with a throw-away key; uninstall the old app before installing a new build."
+          fi
+          "$BT/zipalign" -f -p 4 "$APK_SRC" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$ALIAS" \
+            --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --out "$OUT" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --verbose "$OUT" | head -8
       - uses: actions/upload-artifact@v4
         with:
           name: android-${{ matrix.arch }}

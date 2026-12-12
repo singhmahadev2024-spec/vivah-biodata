@@ -245,10 +245,18 @@ pub enum TemplateKind {
     JadeScallop,
     /// Black-and-grey triple rule, very formal.
     MonoTriple,
+    /// Cream page with a temple-arch Ganesha.
+    TempleArch,
+    /// Blush page with a lotus-petal Ganesha.
+    PetalBlush,
+    /// Deep green with a gold medallion Ganesha.
+    RoyalMedallion,
+    /// Saffron page with Ganesha between two swastikas.
+    ShubhLabh,
 }
 
 impl TemplateKind {
-    pub const ALL: [TemplateKind; 22] = [
+    pub const ALL: [TemplateKind; 26] = [
         TemplateKind::RoyalMaroon,
         TemplateKind::HeritageParchment,
         TemplateKind::SaffronMarigold,
@@ -271,6 +279,10 @@ impl TemplateKind {
         TemplateKind::MidnightGold,
         TemplateKind::JadeScallop,
         TemplateKind::MonoTriple,
+        TemplateKind::TempleArch,
+        TemplateKind::PetalBlush,
+        TemplateKind::RoyalMedallion,
+        TemplateKind::ShubhLabh,
     ];
 
     pub fn label(self) -> &'static str {
@@ -297,6 +309,10 @@ impl TemplateKind {
             TemplateKind::MidnightGold => "Midnight Gold",
             TemplateKind::JadeScallop => "Jade Scallop",
             TemplateKind::MonoTriple => "Mono Triple",
+            TemplateKind::TempleArch => "Temple Arch",
+            TemplateKind::PetalBlush => "Petal Blush",
+            TemplateKind::RoyalMedallion => "Royal Medallion",
+            TemplateKind::ShubhLabh => "Shubh Labh",
         }
     }
 
@@ -305,7 +321,8 @@ impl TemplateKind {
             TemplateKind::RoyalMaroon
             | TemplateKind::IvoryGold
             | TemplateKind::RoyalPurple
-            | TemplateKind::MidnightGold => {
+            | TemplateKind::MidnightGold
+            | TemplateKind::RoyalMedallion => {
                 Category::Royal
             }
             TemplateKind::NavyGold => Category::Modern,
@@ -314,11 +331,14 @@ impl TemplateKind {
             | TemplateKind::FestiveBanner
             | TemplateKind::Sandalwood
             | TemplateKind::SunriseSaffron
-            | TemplateKind::KesariScallop => Category::Traditional,
+            | TemplateKind::KesariScallop
+            | TemplateKind::TempleArch
+            | TemplateKind::ShubhLabh => Category::Traditional,
             TemplateKind::RoseBlossom
             | TemplateKind::BlushOrnate
             | TemplateKind::MarigoldGarland
-            | TemplateKind::PearlDots => Category::Floral,
+            | TemplateKind::PearlDots
+            | TemplateKind::PetalBlush => Category::Floral,
             TemplateKind::EmeraldTemple
             | TemplateKind::TurquoiseTile
             | TemplateKind::PeacockTeal
@@ -354,6 +374,10 @@ impl TemplateKind {
             TemplateKind::MidnightGold => "midnight-gold",
             TemplateKind::JadeScallop => "jade-scallop",
             TemplateKind::MonoTriple => "mono-triple",
+            TemplateKind::TempleArch => "temple-arch",
+            TemplateKind::PetalBlush => "petal-blush",
+            TemplateKind::RoyalMedallion => "royal-medallion",
+            TemplateKind::ShubhLabh => "shubh-labh",
         }
     }
 }
@@ -429,10 +453,14 @@ pub enum Art {
     Seated,
     Painting,
     Leaf,
+    Medallion,
+    Arch,
+    Petals,
+    Flanked,
 }
 
 impl Art {
-    pub const ALL: [Art; 9] = [
+    pub const ALL: [Art; 13] = [
         Art::Template,
         Art::None,
         Art::Solid,
@@ -442,6 +470,10 @@ impl Art {
         Art::Seated,
         Art::Painting,
         Art::Leaf,
+        Art::Medallion,
+        Art::Arch,
+        Art::Petals,
+        Art::Flanked,
     ];
     pub fn label(self) -> &'static str {
         match self {
@@ -454,6 +486,10 @@ impl Art {
             Art::Seated => "Seated",
             Art::Painting => "Painting",
             Art::Leaf => "Banyan leaf",
+            Art::Medallion => "Medallion",
+            Art::Arch => "Temple arch",
+            Art::Petals => "Lotus petals",
+            Art::Flanked => "With swastik",
         }
     }
     /// Only vector art can be used as a faint page watermark.

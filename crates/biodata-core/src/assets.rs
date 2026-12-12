@@ -22,6 +22,14 @@ pub enum Motif {
     Banner,
     /// Hanging marigold strands (vector).
     Garland,
+    /// Ornate Ganesha inside a dotted double ring (vector).
+    Medallion,
+    /// Line-art Ganesha inside a temple arch (vector).
+    Arch,
+    /// Seated Ganesha ringed by lotus petals (vector).
+    Petals,
+    /// Turbaned Ganesha flanked by two swastikas (vector).
+    Flanked,
 }
 
 const SOLID: &str = include_str!("../../../assets/motifs/m1.svg");
@@ -44,11 +52,106 @@ fn vector_src(m: Motif) -> Option<&'static str> {
         Motif::Banner => Some(BANNER),
         Motif::Garland => Some(GARLAND),
         Motif::Painting | Motif::Leaf => None,
+        Motif::Medallion | Motif::Arch | Motif::Petals | Motif::Flanked => None,
+    }
+}
+
+/// Place a vector motif inside a box of the composite canvas.
+fn nest(m: Motif, x: f32, y: f32, w: f32, h: f32) -> String {
+    let (vw, vh, inner) = vector_parts(m).expect("base motif");
+    // keep aspect ratio, centred in the box
+    let k = (w / vw).min(h / vh);
+    let (rw, rh) = (vw * k, vh * k);
+    format!(
+        "<svg x=\"{}\" y=\"{}\" width=\"{rw}\" height=\"{rh}\" viewBox=\"0 0 {vw} {vh}\">{inner}</svg>",
+        x + (w - rw) / 2.0,
+        y + (h - rh) / 2.0
+    )
+}
+
+fn swastika(x: f32, y: f32, k: f32) -> String {
+    let r = |rx: f32, ry: f32, rw: f32, rh: f32| {
+        format!(
+            "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"#000\"/>",
+            x + rx * k, y + ry * k, rw * k, rh * k
+        )
+    };
+    [
+        r(10.0, 45.0, 80.0, 10.0), r(45.0, 10.0, 10.0, 80.0), r(50.0, 10.0, 40.0, 10.0),
+        r(80.0, 50.0, 10.0, 40.0), r(10.0, 80.0, 40.0, 10.0), r(10.0, 10.0, 10.0, 40.0),
+    ]
+    .concat()
+}
+
+fn ring(cx: f32, cy: f32, ro: f32, ri: f32) -> String {
+    format!(
+        "<path fill=\"#000\" fill-rule=\"evenodd\" d=\"M{} {cy}a{ro} {ro} 0 1 0 {} 0a{ro} {ro} 0 1 0 {} 0ZM{} {cy}a{ri} {ri} 0 1 0 {} 0a{ri} {ri} 0 1 0 {} 0Z\"/>",
+        cx - ro, 2.0 * ro, -2.0 * ro, cx - ri, 2.0 * ri, -2.0 * ri
+    )
+}
+
+fn composite(m: Motif) -> Option<(f32, f32, String)> {
+    match m {
+        Motif::Medallion => {
+            let mut g = String::from("<g>");
+            g.push_str(&ring(350.0, 350.0, 340.0, 328.0));
+            g.push_str(&ring(350.0, 350.0, 314.0, 310.0));
+            for i in 0..40 {
+                let a = (i as f32) * std::f32::consts::TAU / 40.0;
+                g.push_str(&format!(
+                    "<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"4.5\" fill=\"#000\"/>",
+                    350.0 + 292.0 * a.cos(), 350.0 + 292.0 * a.sin()
+                ));
+            }
+            g.push_str(&nest(Motif::Solid, 110.0, 110.0, 480.0, 480.0));
+            g.push_str("</g>");
+            Some((700.0, 700.0, g))
+        }
+        Motif::Arch => {
+            let mut g = String::from("<g>");
+            g.push_str("<path fill=\"#000\" fill-rule=\"evenodd\" d=\"M20 750V290a280 280 0 0 1 560 0V750ZM36 734V290a264 264 0 0 1 528 0V734Z\"/>");
+            g.push_str("<path fill=\"#000\" fill-rule=\"evenodd\" d=\"M56 714V290a244 244 0 0 1 488 0V714ZM60 710V290a240 240 0 0 1 480 0V710Z\"/>");
+            g.push_str("<path fill=\"#000\" d=\"M300 -2l16 22-16 22-16-22Z\"/>");
+            g.push_str(&nest(Motif::Line, 55.0, 150.0, 490.0, 520.0));
+            g.push_str("<rect x=\"20\" y=\"742\" width=\"560\" height=\"10\" fill=\"#000\"/></g>");
+            Some((600.0, 760.0, g))
+        }
+        Motif::Petals => {
+            let mut g = String::from("<g>");
+            for i in 0..24 {
+                let a = i as f32 * 15.0;
+                g.push_str(&format!(
+                    "<path fill=\"#000\" transform=\"rotate({a} 350 350)\" d=\"M350 18c22 28 26 58 0 90c-26-32-22-62 0-90Z\"/>"
+                ));
+            }
+            for i in 0..24 {
+                let a = i as f32 * 15.0 + 7.5;
+                g.push_str(&format!(
+                    "<path fill=\"#000\" transform=\"rotate({a} 350 350)\" d=\"M350 60c12 16 14 32 0 50c-14-18-12-34 0-50Z\"/>"
+                ));
+            }
+            g.push_str(&ring(350.0, 350.0, 226.0, 220.0));
+            g.push_str(&nest(Motif::Seated, 150.0, 150.0, 400.0, 400.0));
+            g.push_str("</g>");
+            Some((700.0, 700.0, g))
+        }
+        Motif::Flanked => {
+            let mut g = String::from("<g>");
+            g.push_str(&swastika(30.0, 200.0, 1.6));
+            g.push_str(&swastika(710.0, 200.0, 1.6));
+            g.push_str(&nest(Motif::Turban, 220.0, 0.0, 460.0, 560.0));
+            g.push_str("</g>");
+            Some((900.0, 560.0, g))
+        }
+        _ => None,
     }
 }
 
 /// `(width, height, inner <g> markup)` of a vector motif, in its own units.
-pub fn vector_parts(m: Motif) -> Option<(f32, f32, &'static str)> {
+pub fn vector_parts(m: Motif) -> Option<(f32, f32, std::borrow::Cow<'static, str>)> {
+    if let Some((w, h, g)) = composite(m) {
+        return Some((w, h, g.into()));
+    }
     let s = vector_src(m)?;
     let vb = s.find("viewBox=\"0 0 ")? + 13;
     let rest = &s[vb..];
@@ -58,11 +161,11 @@ pub fn vector_parts(m: Motif) -> Option<(f32, f32, &'static str)> {
     let h: f32 = it.next()?.parse().ok()?;
     let g0 = s.find("<g")?;
     let g1 = s.rfind("</g>")? + 4;
-    Some((w, h, &s[g0..g1]))
+    Some((w, h, s[g0..g1].into()))
 }
 
 pub fn is_vector(m: Motif) -> bool {
-    vector_src(m).is_some()
+    vector_src(m).is_some() || composite(m).is_some()
 }
 
 /// Inner markup with the fill replaced by `color` at `opacity`.
@@ -111,7 +214,7 @@ pub fn emblem_uri(m: Motif, color: &str) -> String {
         Some((w, h, inner)) => {
             let svg = format!(
                 "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {w} {h}'>{}</svg>",
-                tinted(inner, color, 1.0).replace('"', "'")
+                tinted(&inner, color, 1.0).replace('"', "'")
             );
             svg_data_uri(&svg)
         }
@@ -142,7 +245,7 @@ mod tests {
             assert!(w > 10.0 && h > 10.0, "{m:?}");
             assert!(inner.starts_with("<g") && inner.contains("<path"));
             if m != Motif::Banner {
-                assert!(tinted(inner, "#123456", 0.5).contains("#123456"));
+                assert!(tinted(&inner, "#123456", 0.5).contains("#123456"));
             }
         }
         assert!(vector_parts(Motif::Painting).is_none());

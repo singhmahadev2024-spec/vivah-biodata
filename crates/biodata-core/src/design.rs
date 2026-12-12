@@ -407,6 +407,67 @@ pub fn design(t: TemplateKind) -> Design {
             serif: true,
             ..base
         },
+        TempleArch => Design {
+            paper: "#fbf3df",
+            paper_style: Paper::Wash("#fffaf0", "#efdcb2"),
+            desk: "#e3d6b8",
+            text: "#35260f",
+            label: "#7a1f2e",
+            title: "#7a1f2e",
+            accent: "#b8860b",
+            h_fg: "#7a1f2e",
+            heading: Heading::Centre,
+            frame: Frame::Diamond("#7a1f2e", "#b8860b"),
+            watermark: Some((Motif::Lotus, "#b8860b", 0.08, 140.0)),
+            emblem: Some((Motif::Arch, "#7a1f2e", 30.0)),
+            serif: true,
+            ..base
+        },
+        PetalBlush => Design {
+            paper: "#fff3f1",
+            paper_style: Paper::Wash("#fffaf9", "#f9cfcc"),
+            desk: "#ecd9d6",
+            text: "#3b1c22",
+            label: "#a62d56",
+            title: "#a62d56",
+            accent: "#c9962e",
+            h_fg: "#a62d56",
+            heading: Heading::Caps,
+            frame: Frame::Corners("#a62d56", 1.0),
+            emblem: Some((Motif::Petals, "#a62d56", 27.0)),
+            ..base
+        },
+        RoyalMedallion => Design {
+            paper: "#0b3d26",
+            paper_style: Paper::Vignette("#0f5132", "#072a1a"),
+            desk: "#04180f",
+            text: "#f6f3e4",
+            label: "#e6c565",
+            title: "#e6c565",
+            accent: "#c9a227",
+            h_fg: "#e6c565",
+            heading: Heading::Caps,
+            frame: Frame::ThinDouble("#e6c565", "#c9a227"),
+            watermark: Some((Motif::Medallion, "#e6c565", 0.06, 130.0)),
+            emblem: Some((Motif::Medallion, "#e6c565", 27.0)),
+            serif: true,
+            ..base
+        },
+        ShubhLabh => Design {
+            paper: "#fff6e6",
+            paper_style: Paper::Wash("#fffcf5", "#fde3b4"),
+            desk: "#ecdcb9",
+            text: "#3d2208",
+            label: "#b8470d",
+            title: "#c2410c",
+            accent: "#e8730c",
+            h_fg: "#ffffff",
+            h_bg: "#c2410c",
+            heading: Heading::Bar,
+            frame: Frame::Dots("#c2410c"),
+            emblem: Some((Motif::Flanked, "#c2410c", 20.0)),
+            ..base
+        },
         ClassicRed => Design {
             paper: "#ffffff",
             desk: "#eceaea",
@@ -504,7 +565,7 @@ fn frame_svg(f: Frame) -> String {
             let strands = assets::vector_parts(Motif::Garland)
                 .map(|(w, _h, inner)| {
                     let k = 105.0 / w;
-                    let g = assets::tinted(inner, c, 1.0).replace('"', "'");
+                    let g = assets::tinted(&inner, c, 1.0).replace('"', "'");
                     format!(
                         "<g transform='scale({k})'>{g}</g><g transform='translate(105 0) scale({k})'>{g}</g>"
                     )
@@ -582,7 +643,7 @@ fn watermark_svg(d: &Design) -> String {
     let (x, y) = ((210.0 - width) / 2.0, (297.0 - h * k) / 2.0 + 6.0);
     format!(
         "<g transform='translate({x} {y}) scale({k})'>{}</g>",
-        assets::tinted(inner, color, op).replace('"', "'")
+        assets::tinted(&inner, color, op).replace('"', "'")
     )
 }
 
@@ -701,6 +762,10 @@ fn art_motif(a: Art) -> Option<Motif> {
         Art::Seated => Some(Motif::Seated),
         Art::Painting => Some(Motif::Painting),
         Art::Leaf => Some(Motif::Leaf),
+        Art::Medallion => Some(Motif::Medallion),
+        Art::Arch => Some(Motif::Arch),
+        Art::Petals => Some(Motif::Petals),
+        Art::Flanked => Some(Motif::Flanked),
     }
 }
 
@@ -718,6 +783,9 @@ pub fn resolve(s: &Settings) -> Design {
                     Motif::Leaf => 28.0,
                     Motif::Painting => 26.0,
                     Motif::Seated => 20.0,
+                    Motif::Arch => 30.0,
+                    Motif::Flanked => 20.0,
+                    Motif::Medallion | Motif::Petals => 27.0,
                     _ => 24.0,
                 };
                 d.emblem = Some((m, ink, h));
