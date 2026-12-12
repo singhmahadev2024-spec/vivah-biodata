@@ -457,10 +457,12 @@ pub enum Art {
     Arch,
     Petals,
     Flanked,
+    /// One of the twenty decorated designs.
+    Decor(crate::ornaments::Decor),
 }
 
 impl Art {
-    pub const ALL: [Art; 13] = [
+    pub const ALL: [Art; 33] = [
         Art::Template,
         Art::None,
         Art::Solid,
@@ -474,6 +476,26 @@ impl Art {
         Art::Arch,
         Art::Petals,
         Art::Flanked,
+        Art::Decor(crate::ornaments::Decor::SunBurst),
+        Art::Decor(crate::ornaments::Decor::ScallopCrest),
+        Art::Decor(crate::ornaments::Decor::DiamondFrame),
+        Art::Decor(crate::ornaments::Decor::OvalBeads),
+        Art::Decor(crate::ornaments::Decor::SquareFrame),
+        Art::Decor(crate::ornaments::Decor::TwinDiyas),
+        Art::Decor(crate::ornaments::Decor::LotusBuds),
+        Art::Decor(crate::ornaments::Decor::Torana),
+        Art::Decor(crate::ornaments::Decor::Hexagon),
+        Art::Decor(crate::ornaments::Decor::CuspedArch),
+        Art::Decor(crate::ornaments::Decor::TempleGateway),
+        Art::Decor(crate::ornaments::Decor::Rosette),
+        Art::Decor(crate::ornaments::Decor::BeadGarland),
+        Art::Decor(crate::ornaments::Decor::VineLeaves),
+        Art::Decor(crate::ornaments::Decor::StarRing),
+        Art::Decor(crate::ornaments::Decor::RangoliDiamond),
+        Art::Decor(crate::ornaments::Decor::Shield),
+        Art::Decor(crate::ornaments::Decor::AuspiciousRing),
+        Art::Decor(crate::ornaments::Decor::DawnSun),
+        Art::Decor(crate::ornaments::Decor::FloralWreath),
     ];
     pub fn label(self) -> &'static str {
         match self {
@@ -490,9 +512,14 @@ impl Art {
             Art::Arch => "Temple arch",
             Art::Petals => "Lotus petals",
             Art::Flanked => "With swastik",
+            Art::Decor(d) => d.label(),
         }
     }
     /// Only vector art can be used as a faint page watermark.
+    /// Decorated (ornament + Ganesha) designs, as opposed to plain images.
+    pub fn is_decorated(self) -> bool {
+        matches!(self, Art::Medallion | Art::Arch | Art::Petals | Art::Flanked | Art::Decor(_))
+    }
     pub fn is_vector(self) -> bool {
         !matches!(self, Art::Painting | Art::Leaf)
     }

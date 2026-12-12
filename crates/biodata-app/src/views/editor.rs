@@ -160,18 +160,14 @@ pub fn Editor() -> Element {
             div { class: "full",
                 p { class: "sub", "Ganesha image at the top" }
                 div { class: "artgrid",
-                    for a in Art::ALL {
-                        button {
-                            key: "e-{a.label()}",
-                            class: if s.emblem_art == a { "art on" } else { "art" },
-                            onclick: move |_| st.bio.write().settings.emblem_art = a,
-                            if let Some(u) = art_preview_uri(a) {
-                                img { src: "{u}", alt: "" }
-                            } else {
-                                span { class: "none", if a == Art::None { "∅" } else { "★" } }
-                            }
-                            span { "{a.label()}" }
-                        }
+                    for a in Art::ALL.into_iter().filter(|a| !a.is_decorated()) {
+                        ArtButton { key: "e-{a.label()}", art: a, on: s.emblem_art == a, top: true }
+                    }
+                }
+                p { class: "sub", "Decorated designs ({biodata_core::Decor::ALL.len() + 4})" }
+                div { class: "artgrid",
+                    for a in Art::ALL.into_iter().filter(|a| a.is_decorated()) {
+                        ArtButton { key: "e-{a.label()}", art: a, on: s.emblem_art == a, top: true }
                     }
                 }
             }
@@ -179,17 +175,7 @@ pub fn Editor() -> Element {
                 p { class: "sub", "Faint Ganesha behind the text" }
                 div { class: "artgrid",
                     for a in Art::ALL.into_iter().filter(|a| a.is_vector()) {
-                        button {
-                            key: "w-{a.label()}",
-                            class: if s.watermark_art == a { "art on" } else { "art" },
-                            onclick: move |_| st.bio.write().settings.watermark_art = a,
-                            if let Some(u) = art_preview_uri(a) {
-                                img { src: "{u}", alt: "" }
-                            } else {
-                                span { class: "none", if a == Art::None { "∅" } else { "★" } }
-                            }
-                            span { "{a.label()}" }
-                        }
+                        ArtButton { key: "w-{a.label()}", art: a, on: s.watermark_art == a, top: false }
                     }
                 }
             }
@@ -362,6 +348,28 @@ pub fn Editor() -> Element {
                     "{t.add_row}"
                 }
             }
+        }
+    }
+}
+
+/// One tile of the Ganesha artwork pickers (top-of-page emblem or faint watermark).
+#[component]
+fn ArtButton(art: Art, on: bool, top: bool) -> Element {
+    let mut st = use_context::<AppState>();
+    rsx! {
+        button {
+            class: if on { "art on" } else { "art" },
+            title: "{art.label()}",
+            onclick: move |_| {
+                let mut b = st.bio.write();
+                if top { b.settings.emblem_art = art } else { b.settings.watermark_art = art }
+            },
+            if let Some(u) = art_preview_uri(art) {
+                img { src: "{u}", alt: "" }
+            } else {
+                span { class: "none", if art == Art::None { "∅" } else { "★" } }
+            }
+            span { "{art.label()}" }
         }
     }
 }

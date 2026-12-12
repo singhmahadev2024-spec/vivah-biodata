@@ -8,6 +8,7 @@ pub mod design;
 pub mod labels;
 pub mod labels_more;
 pub mod model;
+pub mod ornaments;
 pub mod render;
 pub mod sample;
 pub mod suggestions;
@@ -16,6 +17,7 @@ pub mod validate;
 
 pub use date::Date;
 pub use model::*;
+pub use ornaments::Decor;
 pub use render::{escape_html, render_html, render_text, safe_photo};
 pub use sample::sample;
 pub use validate::{completeness, validate, Issue, Severity};

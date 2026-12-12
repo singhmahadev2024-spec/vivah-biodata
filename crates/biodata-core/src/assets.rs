@@ -30,6 +30,8 @@ pub enum Motif {
     Petals,
     /// Turbaned Ganesha flanked by two swastikas (vector).
     Flanked,
+    /// One of twenty decorated designs (vector).
+    Decor(crate::ornaments::Decor),
 }
 
 const SOLID: &str = include_str!("../../../assets/motifs/m1.svg");
@@ -52,12 +54,12 @@ fn vector_src(m: Motif) -> Option<&'static str> {
         Motif::Banner => Some(BANNER),
         Motif::Garland => Some(GARLAND),
         Motif::Painting | Motif::Leaf => None,
-        Motif::Medallion | Motif::Arch | Motif::Petals | Motif::Flanked => None,
+        Motif::Medallion | Motif::Arch | Motif::Petals | Motif::Flanked | Motif::Decor(_) => None,
     }
 }
 
 /// Place a vector motif inside a box of the composite canvas.
-fn nest(m: Motif, x: f32, y: f32, w: f32, h: f32) -> String {
+pub(crate) fn nest(m: Motif, x: f32, y: f32, w: f32, h: f32) -> String {
     let (vw, vh, inner) = vector_parts(m).expect("base motif");
     // keep aspect ratio, centred in the box
     let k = (w / vw).min(h / vh);
@@ -143,6 +145,7 @@ fn composite(m: Motif) -> Option<(f32, f32, String)> {
             g.push_str("</g>");
             Some((900.0, 560.0, g))
         }
+        Motif::Decor(d) => Some(crate::ornaments::build(d)),
         _ => None,
     }
 }
