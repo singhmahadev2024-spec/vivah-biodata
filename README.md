@@ -18,7 +18,7 @@ crates/
   (machine-assisted – native-speaker review welcome; see `labels_more.rs`); Santali and Manipuri print English
   field names but accept values in Ol Chiki / Meitei Mayek. Optional *phonetic typing* (type `namaste ` → नमस्ते)
   for Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada and Malayalam.
-- 26 designs × 9 colour themes × with/without photo (Royal, Traditional, Floral, Modern, Regional, Minimal), browsable by category in the template gallery. Backgrounds are vector
+- 32 designs × 9 colour themes × with/without photo (Royal, Traditional, Floral, Modern, Regional, Minimal), browsable by category in the template gallery. Backgrounds are vector
   artwork traced from the supplied Ganesha images (sharp at any print size), frames and watermarks repeat on every page.
 - One-tap **PDF file** (built inside the app, no print dialog – works on Android, desktop and web). Desktop saves go to Downloads/Vivah Biodata.
 - Pick any Ganesha artwork – 7 images plus 124 decorated designs (24 hand-built – medallion, temple arch, torana, twin diyas, rosette, sun burst … – and 100 generated: 10 outline shapes × 10 trims) – separately for the page top and the faint watermark separately for the page top and the faint watermark, independent of the template.

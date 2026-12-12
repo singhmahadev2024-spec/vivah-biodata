@@ -54,6 +54,10 @@ fn App() -> Element {
         }
         st.reset_history();
         st.loaded.set(true);
+        if platform::analytics_url().is_some() {
+            st.consent.set(platform::get_consent().await);
+            st.track("app_open", serde_json::json!({}));
+        }
     });
 
     // Autosave and undo bookkeeping on every change (only after the draft has been restored).
@@ -80,6 +84,7 @@ fn App() -> Element {
                 div { id: "pane-edit", class: if tab == Tab::Edit { "pane" } else { "pane off" }, Editor {} }
                 div { id: "pane-preview", class: if tab == Tab::Preview { "pane" } else { "pane off" }, Preview {} }
             }
+            views::consent::ConsentBanner {}
             match dialog {
                 Dialog::None => rsx! {},
                 Dialog::Templates => rsx! { Gallery {} },

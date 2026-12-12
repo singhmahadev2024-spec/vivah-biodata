@@ -43,6 +43,8 @@ pub struct AppState {
     pub zoom: Signal<u32>,
     pub library: Signal<Vec<LibraryEntry>>,
     pub confirm_clear: Signal<bool>,
+    /// Usage-statistics choice: `None` = not asked yet.
+    pub consent: Signal<Option<bool>>,
     history: Signal<Vec<Biodata>>,
     future: Signal<Vec<Biodata>>,
     base: Signal<Biodata>,
@@ -63,11 +65,21 @@ impl AppState {
             zoom: use_signal(|| 0),
             library: use_signal(Vec::new),
             confirm_clear: use_signal(|| false),
+            consent: use_signal(|| None),
             history: use_signal(Vec::new),
             future: use_signal(Vec::new),
             base: use_signal(Biodata::default),
             edit_gen: use_signal(|| 0),
         }
+    }
+
+    /// Record an anonymous usage event (no-op unless the build has a server and the user agreed).
+    pub fn track(self, name: &'static str, props: serde_json::Value) {
+        if platform::analytics_url().is_none() || *self.consent.peek() != Some(true) {
+            return;
+        }
+        let lang = self.bio.peek().settings.language.code();
+        platform::track(name, &props.to_string(), lang);
     }
 
     /// Show a short message in the top bar, cleared after a few seconds.

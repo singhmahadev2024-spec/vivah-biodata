@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Vivah Biodata – Admin</title>
+<style>
+:root{--maroon:#7a1f2e;--gold:#c99a2e;--bg:#f6f1e7;--card:#fff;--line:#e6dcc8;--ink:#2a1a14;--muted:#7b6a5e;--red:#b3261e;--green:#1e7a46}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--maroon);color:#fff3d6;display:flex;align-items:center;gap:16px;padding:10px 16px;border-bottom:3px solid var(--gold);flex-wrap:wrap}
+header h1{font-size:17px;margin:0;flex:1}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+button,.btn{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--maroon);padding:6px 12px}
+button:hover{border-color:var(--gold)}
+nav button{background:transparent;color:#fff3d6;border-color:#ffffff44}
+nav button.on{background:var(--gold);color:#2a1a14;border-color:var(--gold);font-weight:600}
+button.danger{color:var(--red);border-color:#e7b9b5}
+button.danger:hover{background:#fdeceb}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card .n{font-size:26px;font-weight:700;color:var(--maroon)}
+.card .l{color:var(--muted);font-size:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+h2{font-size:15px;margin:0 0 10px;color:var(--maroon)}
+.bar{display:flex;align-items:center;gap:8px;margin:4px 0}
+.bar .k{flex:0 0 38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .t{flex:1;background:#f1e9d6;border-radius:5px;height:14px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--gold)}
+.bar .v{flex:0 0 40px;text-align:right;color:var(--muted)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#fbf6ea;color:var(--muted);font-weight:600;font-size:12px}
+td.mono,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.tools{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap;align-items:center}
+input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;background:#f1e9d6;color:var(--maroon);font-size:12px}
+.note{background:#fff8e1;border:1px solid #f0dca0;border-radius:10px;padding:10px 12px;margin-bottom:14px;color:#5a4a10}
+#login{max-width:340px;margin:12vh auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;text-align:center}
+#login h1{color:var(--maroon);font-size:20px;margin-top:0}
+#login input{width:100%;margin:10px 0}
+#login button{width:100%;background:var(--maroon);color:#fff;border-color:var(--maroon);padding:9px}
+.err{color:var(--red);min-height:1.2em}
+.hide{display:none}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<div id="login">
+  <h1>🪔 Vivah Biodata – Admin</h1>
+  <div class="mono" style="color:#7b6a5e">Sign in to view and manage activity data</div>
+  <input id="pw" type="password" placeholder="Admin password" autocomplete="current-password">
+  <div id="lerr" class="err"></div>
+  <button id="go">Sign in</button>
+</div>
+<div id="app" class="hide">
+  <header>
+    <h1>🪔 Vivah Biodata – Admin</h1>
+    <nav id="tabs"></nav>
+    <button id="out">Sign out</button>
+  </header>
+  <main id="view"></main>
+</div>
+<script src="/admin.js"></script>
+</body>
+</html>

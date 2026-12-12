@@ -253,10 +253,22 @@ pub enum TemplateKind {
     RoyalMedallion,
     /// Saffron page with Ganesha between two swastikas.
     ShubhLabh,
+    /// Ganesha Dawn: large Ganesha as the page background.
+    GaneshaDawn,
+    /// Ganesha Temple: large Ganesha as the page background.
+    GaneshaTemple,
+    /// Ganesha Midnight: large Ganesha as the page background.
+    GaneshaMidnight,
+    /// Ganesha Lotus: large Ganesha as the page background.
+    GaneshaLotus,
+    /// Ganesha Emerald: large Ganesha as the page background.
+    GaneshaEmerald,
+    /// Ganesha Ivory Line: large Ganesha as the page background.
+    GaneshaIvory,
 }
 
 impl TemplateKind {
-    pub const ALL: [TemplateKind; 26] = [
+    pub const ALL: [TemplateKind; 32] = [
         TemplateKind::RoyalMaroon,
         TemplateKind::HeritageParchment,
         TemplateKind::SaffronMarigold,
@@ -283,6 +295,12 @@ impl TemplateKind {
         TemplateKind::PetalBlush,
         TemplateKind::RoyalMedallion,
         TemplateKind::ShubhLabh,
+        TemplateKind::GaneshaDawn,
+        TemplateKind::GaneshaTemple,
+        TemplateKind::GaneshaMidnight,
+        TemplateKind::GaneshaLotus,
+        TemplateKind::GaneshaEmerald,
+        TemplateKind::GaneshaIvory,
     ];
 
     pub fn label(self) -> &'static str {
@@ -313,6 +331,12 @@ impl TemplateKind {
             TemplateKind::PetalBlush => "Petal Blush",
             TemplateKind::RoyalMedallion => "Royal Medallion",
             TemplateKind::ShubhLabh => "Shubh Labh",
+            TemplateKind::GaneshaDawn => "Ganesha Dawn",
+            TemplateKind::GaneshaTemple => "Ganesha Temple",
+            TemplateKind::GaneshaMidnight => "Ganesha Midnight",
+            TemplateKind::GaneshaLotus => "Ganesha Lotus",
+            TemplateKind::GaneshaEmerald => "Ganesha Emerald",
+            TemplateKind::GaneshaIvory => "Ganesha Ivory Line",
         }
     }
 
@@ -322,7 +346,9 @@ impl TemplateKind {
             | TemplateKind::IvoryGold
             | TemplateKind::RoyalPurple
             | TemplateKind::MidnightGold
-            | TemplateKind::RoyalMedallion => {
+            | TemplateKind::RoyalMedallion
+            | TemplateKind::GaneshaTemple
+            | TemplateKind::GaneshaMidnight => {
                 Category::Royal
             }
             TemplateKind::NavyGold => Category::Modern,
@@ -333,16 +359,20 @@ impl TemplateKind {
             | TemplateKind::SunriseSaffron
             | TemplateKind::KesariScallop
             | TemplateKind::TempleArch
-            | TemplateKind::ShubhLabh => Category::Traditional,
+            | TemplateKind::ShubhLabh
+            | TemplateKind::GaneshaDawn
+            | TemplateKind::GaneshaIvory => Category::Traditional,
             TemplateKind::RoseBlossom
             | TemplateKind::BlushOrnate
             | TemplateKind::MarigoldGarland
             | TemplateKind::PearlDots
-            | TemplateKind::PetalBlush => Category::Floral,
+            | TemplateKind::PetalBlush
+            | TemplateKind::GaneshaLotus => Category::Floral,
             TemplateKind::EmeraldTemple
             | TemplateKind::TurquoiseTile
             | TemplateKind::PeacockTeal
-            | TemplateKind::JadeScallop => Category::Regional,
+            | TemplateKind::JadeScallop
+            | TemplateKind::GaneshaEmerald => Category::Regional,
             TemplateKind::ClassicRed
             | TemplateKind::ClassicMinimal
             | TemplateKind::MonoTriple => Category::Minimal,
@@ -378,6 +408,12 @@ impl TemplateKind {
             TemplateKind::PetalBlush => "petal-blush",
             TemplateKind::RoyalMedallion => "royal-medallion",
             TemplateKind::ShubhLabh => "shubh-labh",
+            TemplateKind::GaneshaDawn => "ganesha-dawn",
+            TemplateKind::GaneshaTemple => "ganesha-temple",
+            TemplateKind::GaneshaMidnight => "ganesha-midnight",
+            TemplateKind::GaneshaLotus => "ganesha-lotus",
+            TemplateKind::GaneshaEmerald => "ganesha-emerald",
+            TemplateKind::GaneshaIvory => "ganesha-ivory",
         }
     }
 }

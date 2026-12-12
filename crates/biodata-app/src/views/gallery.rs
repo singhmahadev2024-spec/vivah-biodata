@@ -59,6 +59,7 @@ pub fn Gallery() -> Element {
                         class: if tk == current { "tcard on" } else { "tcard" },
                         onclick: move |_| {
                             st.bio.write().settings.template = tk;
+                            st.track("template_selected", serde_json::json!({ "id": tk.id(), "photo": with_photo }));
                             st.dialog.set(Dialog::None);
                             st.say(format!("Template: {}", tk.label()));
                         },

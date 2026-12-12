@@ -1,6 +1,6 @@
 [package]
 name = "biodata-app"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 description = "Vivah Biodata Maker – web, desktop and Android app (Dioxus)"
 license = "MIT OR GPL-3.0-only"

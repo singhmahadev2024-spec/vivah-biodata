@@ -8,9 +8,13 @@ use biodata_core::{render_html, render_text, Art, Biodata};
 use dioxus::prelude::*;
 
 #[component]
-fn Choice(icon: &'static str, title: &'static str, desc: &'static str, onclick: EventHandler<()>) -> Element {
+fn Choice(icon: &'static str, kind: &'static str, title: &'static str, desc: &'static str, onclick: EventHandler<()>) -> Element {
+    let st = use_context::<AppState>();
     rsx! {
-        button { class: "opt", onclick: move |_| onclick.call(()),
+        button { class: "opt", onclick: move |_| {
+                st.track("export", serde_json::json!({ "kind": kind }));
+                onclick.call(())
+            },
             span { class: "ico", "{icon}" }
             span { class: "ot", "{title}" }
             span { class: "od", "{desc}" }
@@ -32,7 +36,7 @@ pub fn SaveDialog() -> Element {
         Modal { title: t.save_share, wide: true,
             div { class: "optgrid",
                 Choice {
-                    icon: "📕", title: "PDF file",
+                    icon: "📕", kind: "pdf", title: "PDF file",
                     desc: "Saves a ready PDF straight to your device – no print dialog needed.",
                     onclick: move |_| {
                         let name = format!("{}.pdf", st.file_stem());
@@ -45,13 +49,16 @@ pub fn SaveDialog() -> Element {
                                     st.dialog.set(Dialog::None);
                                     st.say(m);
                                 }
-                                None => st.say("Couldn't create the PDF here – try “Print…” and choose Save as PDF."),
+                                None => {
+                                    st.track("export_failed", serde_json::json!({ "kind": "pdf" }));
+                                    st.say("Couldn't create the PDF here – try “Print…” and choose Save as PDF.");
+                                }
                             }
                         });
                     },
                 }
                 Choice {
-                    icon: "🖨️", title: t.print_pdf,
+                    icon: "🖨️", kind: "print", title: t.print_pdf,
                     desc: "Opens the print dialog (text stays selectable).",
                     onclick: move |_| {
                         st.dialog.set(Dialog::None);
@@ -65,7 +72,7 @@ pub fn SaveDialog() -> Element {
                     },
                 }
                 Choice {
-                    icon: "🌐", title: t.web_page,
+                    icon: "🌐", kind: "html", title: t.web_page,
                     desc: "One self-contained file; open and print anywhere.",
                     onclick: move |_| {
                         let b = st.bio.read().clone();
@@ -78,7 +85,7 @@ pub fn SaveDialog() -> Element {
                     },
                 }
                 Choice {
-                    icon: "💾", title: t.backup,
+                    icon: "💾", kind: "json", title: t.backup,
                     desc: "Re-open later with “Open…” and keep editing.",
                     onclick: move |_| {
                         let name = format!("{}.json", st.file_stem());
@@ -90,7 +97,7 @@ pub fn SaveDialog() -> Element {
                     },
                 }
                 Choice {
-                    icon: "📄", title: t.plain_text,
+                    icon: "📄", kind: "txt", title: t.plain_text,
                     desc: "Line by line, ready for SMS or notes.",
                     onclick: move |_| {
                         let name = format!("{}.txt", st.file_stem());
@@ -102,7 +109,7 @@ pub fn SaveDialog() -> Element {
                     },
                 }
                 Choice {
-                    icon: "📋", title: t.copy_text,
+                    icon: "📋", kind: "copy", title: t.copy_text,
                     desc: "Copies every section, one field per line.",
                     onclick: move |_| {
                         spawn(async move {
@@ -112,7 +119,7 @@ pub fn SaveDialog() -> Element {
                     },
                 }
                 Choice {
-                    icon: "🖼️", title: t.png_image,
+                    icon: "🖼️", kind: "png", title: t.png_image,
                     desc: "One image of the whole biodata, for status or chat.",
                     onclick: move |_| {
                         let name = format!("{}.png", st.file_stem());
@@ -128,7 +135,7 @@ pub fn SaveDialog() -> Element {
                     },
                 }
                 Choice {
-                    icon: "💬", title: t.whatsapp,
+                    icon: "💬", kind: "whatsapp", title: t.whatsapp,
                     desc: "Send the text version to a contact or group.",
                     onclick: move |_| {
                         spawn(async move {
@@ -141,7 +148,7 @@ pub fn SaveDialog() -> Element {
                     },
                 }
                 Choice {
-                    icon: "📤", title: t.share,
+                    icon: "📤", kind: "share", title: t.share,
                     desc: "Use this device's share sheet (where supported).",
                     onclick: move |_| {
                         spawn(async move {
@@ -153,7 +160,7 @@ pub fn SaveDialog() -> Element {
                     },
                 }
                 Choice {
-                    icon: "✉️", title: t.email,
+                    icon: "✉️", kind: "email", title: t.email,
                     desc: "Starts an email with the text version.",
                     onclick: move |_| {
                         spawn(async move {
@@ -165,7 +172,7 @@ pub fn SaveDialog() -> Element {
                     },
                 }
                 Choice {
-                    icon: "🗂️", title: t.to_library,
+                    icon: "🗂️", kind: "library", title: t.to_library,
                     desc: "Keep several biodatas on this device.",
                     onclick: move |_| st.dialog.set(Dialog::Library),
                 }
@@ -290,6 +297,7 @@ pub fn ArtBrowserDialog(top: bool) -> Element {
                                 let mut b = st.bio.write();
                                 if top { b.settings.emblem_art = a } else { b.settings.watermark_art = a }
                             }
+                            st.track("art_changed", serde_json::json!({ "slot": if top { "emblem" } else { "background" }, "art": a.name() }));
                             st.dialog.set(Dialog::None);
                         },
                         if let Some(u) = art_preview_uri(a) {

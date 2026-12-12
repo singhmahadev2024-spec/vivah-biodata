@@ -1,0 +1,14 @@
+# Admin / analytics server. Build: docker build -f Dockerfile.server -t vivah-admin .
+FROM rust:1-slim AS build
+WORKDIR /src
+COPY . .
+RUN cargo build --release -p biodata-server
+
+FROM debian:stable-slim
+RUN useradd -m app && mkdir /data && chown app /data
+COPY --from=build /src/target/release/biodata-server /usr/local/bin/vivah-admin
+USER app
+ENV PORT=8080 DATABASE_PATH=/data/vivah-admin.db RETENTION_DAYS=7
+VOLUME /data
+EXPOSE 8080
+CMD ["vivah-admin"]

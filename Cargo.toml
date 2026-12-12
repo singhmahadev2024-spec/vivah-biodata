@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/biodata-core", "crates/biodata-app"]
+members = ["crates/biodata-core", "crates/biodata-app", "crates/biodata-server"]
 
 [profile.release]
 opt-level = "z"

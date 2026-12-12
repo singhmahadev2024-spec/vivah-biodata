@@ -17,14 +17,20 @@ pub fn TopBar() -> Element {
                 class: "btn",
                 title: "{t.undo}",
                 disabled: !st.can_undo(),
-                onclick: move |_| st.undo(),
+                onclick: move |_| {
+                    st.undo();
+                    st.track("undo", serde_json::json!({}));
+                },
                 "↶"
             }
             button {
                 class: "btn",
                 title: "{t.redo}",
                 disabled: !st.can_redo(),
-                onclick: move |_| st.redo(),
+                onclick: move |_| {
+                    st.redo();
+                    st.track("redo", serde_json::json!({}));
+                },
                 "↷"
             }
             button {
@@ -32,6 +38,7 @@ pub fn TopBar() -> Element {
                 title: "Fill the form with an example",
                 onclick: move |_| {
                     st.bio.set(sample());
+                    st.track("sample_loaded", serde_json::json!({}));
                     st.say("Sample loaded.");
                 },
                 "{t.sample}"
@@ -41,6 +48,7 @@ pub fn TopBar() -> Element {
                 onclick: move |_| {
                     if *st.confirm_clear.read() {
                         st.bio.set(Biodata::default());
+                        st.track("cleared", serde_json::json!({}));
                         st.confirm_clear.set(false);
                         st.say("Cleared.");
                     } else {

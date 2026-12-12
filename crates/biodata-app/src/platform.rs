@@ -359,3 +359,67 @@ setTimeout(window.__fitPreview, 60); setTimeout(window.__fitPreview, 300);
 "#
     ));
 }
+
+// ───────────────────────── anonymous usage statistics ─────────────────────────
+// Sent only when the build has a server address (VIVAH_ANALYTICS_URL) AND the user said yes.
+// Only event names and a few short settings (template id, language, export kind) are sent –
+// never the biodata content.
+
+/// Server address baked in at build time; `None` disables the feature completely.
+pub fn analytics_url() -> Option<&'static str> {
+    option_env!("VIVAH_ANALYTICS_URL").filter(|s| !s.is_empty())
+}
+
+/// Stored answer: `Some(true)` agreed, `Some(false)` declined, `None` not asked yet.
+pub async fn get_consent() -> Option<bool> {
+    let mut ev = document::eval(
+        r#"var v = ""; try { v = localStorage.getItem("vb_consent") || ""; } catch (e) {} dioxus.send(v);"#,
+    );
+    match ev.recv::<String>().await.ok().as_deref() {
+        Some("1") => Some(true),
+        Some("0") => Some(false),
+        _ => None,
+    }
+}
+
+pub fn set_consent(on: bool) {
+    let js = format!(
+        r#"try {{ localStorage.setItem("vb_consent", "{}"); if (!{}) {{ localStorage.removeItem("vb_sid"); window.__vbq = []; }} }} catch (e) {{}}"#,
+        if on { "1" } else { "0" },
+        on
+    );
+    let _ = document::eval(&js);
+}
+
+/// Queue one event; events are sent in small batches a moment later.
+pub fn track(name: &str, props_json: &str, lang: &str) {
+    let Some(url) = analytics_url() else { return };
+    let platform = if cfg!(feature = "desktop") {
+        "desktop"
+    } else if cfg!(feature = "mobile") {
+        "android"
+    } else {
+        "web"
+    };
+    let js = format!(
+        r#"
+try {{
+  if (localStorage.getItem("vb_consent") !== "1") {{ return; }}
+  var id = localStorage.getItem("vb_sid");
+  if (!id) {{ var a = new Uint8Array(12); crypto.getRandomValues(a); id = Array.from(a, function (x) {{ return ("0" + x.toString(16)).slice(-2); }}).join(""); localStorage.setItem("vb_sid", id); }}
+  window.__vbq = window.__vbq || [];
+  window.__vbq.push({{ name: {name:?}, props: {props_json} }});
+  if (!window.__vbt) {{
+    window.__vbt = setTimeout(function () {{
+      var evs = window.__vbq.splice(0, 50); window.__vbt = null;
+      if (!evs.length) return;
+      fetch({url:?} + "/api/events", {{ method: "POST", headers: {{ "content-type": "application/json" }}, keepalive: true,
+        body: JSON.stringify({{ session: id, platform: "{platform}", version: "{version}", lang: {lang:?}, events: evs }}) }}).catch(function () {{}});
+    }}, 1500);
+  }}
+}} catch (e) {{}}
+"#,
+        version = env!("CARGO_PKG_VERSION"),
+    );
+    let _ = document::eval(&js);
+}

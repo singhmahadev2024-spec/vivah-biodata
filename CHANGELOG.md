@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- 6 new templates with a large Ganesha as the page background (Dawn, Temple, Midnight, Lotus, Emerald, Ivory Line) - 32 designs in total.
+- New `biodata-server`: event collector and password-protected admin panel (overview, live events, sessions, delete/purge, CSV export). Data is deleted automatically after 7 days. See ADMIN.md.
+- Opt-in anonymous usage statistics in the apps (only active when built with `VIVAH_ANALYTICS_URL`); biodata content is never sent.
+
 ## 0.3.0
 - 100 generated decorated Ganesha designs (10 shapes × 10 trims), usable on the page top and as the faint background; browser dialog in the editor.
 - 20 hand-built decorated designs, 4 earlier ones, 9 colour themes, 13 more templates (26 in total).

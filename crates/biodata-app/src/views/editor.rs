@@ -87,7 +87,10 @@ pub fn Editor() -> Element {
                 label: t.language,
                 value: lang_idx,
                 options: Language::ALL.iter().map(|x| x.label()).collect::<Vec<_>>(),
-                onchange: move |i: usize| st.bio.write().settings.language = Language::ALL[i],
+                onchange: move |i: usize| {
+                    st.bio.write().settings.language = Language::ALL[i];
+                    st.track("language_changed", serde_json::json!({ "lang": Language::ALL[i].code() }));
+                },
                 full: true,
             }
             if !native_labels && s.language != Language::English {
@@ -140,6 +143,7 @@ pub fn Editor() -> Element {
         }
 
         Card { title: "Colours & Ganesha artwork", open: true,
+            super::consent::ConsentToggle {}
             div { class: "full",
                 p { class: "sub", "Colour theme (applies to any template)" }
                 div { class: "swatches",
@@ -150,7 +154,10 @@ pub fn Editor() -> Element {
                             title: "{th.label()}",
                             aria_label: "{th.label()}",
                             style: "background:{th.swatch()}",
-                            onclick: move |_| st.bio.write().settings.theme = th,
+                            onclick: move |_| {
+                                st.bio.write().settings.theme = th;
+                                st.track("theme_changed", serde_json::json!({ "theme": th.label() }));
+                            },
                             if th == ColorTheme::Original { "★" }
                         }
                     }
@@ -371,6 +378,8 @@ fn ArtButton(art: Art, on: bool, top: bool) -> Element {
             onclick: move |_| {
                 let mut b = st.bio.write();
                 if top { b.settings.emblem_art = art } else { b.settings.watermark_art = art }
+                drop(b);
+                st.track("art_changed", serde_json::json!({ "slot": if top { "emblem" } else { "background" }, "art": art.name() }));
             },
             if let Some(u) = art_preview_uri(art) {
                 img { src: "{u}", alt: "" }
