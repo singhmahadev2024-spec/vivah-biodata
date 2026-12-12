@@ -262,6 +262,11 @@ async fn flag(js: &str, payload: Vec<String>) -> bool {
     ev.recv::<String>().await.map(|s| s == "ok").unwrap_or(false)
 }
 
+/// Waits a little so the UI can finish re-rendering.
+pub async fn delay_ms(ms: u32) {
+    flag(&format!("setTimeout(function(){{ dioxus.send('ok'); }}, {ms});"), vec![]).await;
+}
+
 /// Opens the print dialog (Android: the system print UI with "Save as PDF").
 /// `false` when the host has no print support.
 pub async fn print(html: String, paper: &str, job: String) -> bool {

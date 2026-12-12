@@ -1,6 +1,6 @@
 use crate::platform;
-use crate::state::{AppState, Dialog};
-use biodata_core::{sample, Biodata};
+use crate::state::{AppState, Dialog, Tab};
+use biodata_core::{render_html, sample, Biodata};
 use dioxus::prelude::*;
 
 #[component]
@@ -74,6 +74,34 @@ pub fn TopBar() -> Element {
                     });
                 },
                 "{t.open}"
+            }
+            button {
+                class: "btn",
+                title: "Show the biodata as it will look",
+                onclick: move |_| {
+                    st.tab.set(Tab::Preview);
+                    st.track("preview_opened", serde_json::json!({}));
+                },
+                "👁 Preview"
+            }
+            button {
+                class: "btn",
+                title: "Print the biodata (or save it as PDF from the print dialog)",
+                onclick: move |_| {
+                    st.track("export", serde_json::json!({ "kind": "print" }));
+                    spawn(async move {
+                        st.tab.set(Tab::Preview);
+                        platform::delay_ms(350).await;
+                        let html = render_html(&st.bio.read(), st.today.read().as_ref());
+                        let paper = st.bio.read().settings.paper.css();
+                        let name = st.bio.read().personal.full_name.trim().to_string();
+                        let job = if name.is_empty() { "Biodata".to_string() } else { format!("Biodata – {name}") };
+                        if !platform::print(html, paper, job).await {
+                            st.say("Printing isn't available here – use Save & share → Web page (.html) and print it from a browser.");
+                        }
+                    });
+                },
+                "🖨 Print"
             }
             button { class: "btn", onclick: move |_| st.dialog.set(Dialog::Library), "{t.library}" }
             button { class: "btn", onclick: move |_| st.dialog.set(Dialog::Templates), "{t.templates}" }

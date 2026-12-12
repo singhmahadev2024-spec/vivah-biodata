@@ -10,9 +10,11 @@ There is **one app for every phone**: `Vivah-Biodata.apk` contains 64-bit ARM, 3
 
 `Vivah-Biodata-PlayStore-arm64.aab` in the same download is the Play Store bundle.
 
-## Signing key (recommended, one-time)
-Without a key the workflow signs with a throw-away one, so each new build must be installed after
-uninstalling the old one. To keep updates installing over each other (and for the Play Store):
+## If the install fails ("App not installed")
+Android refuses to install over an app signed with a different key. Builds before v0.4.0 used a random key each time, so **uninstall any older Vivah Biodata first**, then install the new APK. From now on every build uses the same key (`android/sideload.jks`, public), so later builds update in place. Also check the phone has free space and that the file downloaded completely (~30-60 MB).
+
+## Your own signing key (recommended for the Play Store)
+To sign with a private key instead:
 
 ```
 keytool -genkeypair -keystore release.jks -alias vivah -keyalg RSA -keysize 2048 -validity 10000

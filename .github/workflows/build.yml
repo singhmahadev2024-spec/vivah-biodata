@@ -246,6 +246,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           pattern: android-raw-*
@@ -291,15 +292,16 @@ jobs:
             echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"; PASS="$KS_PASS"; ALIAS="${KS_ALIAS:-vivah}"
             echo "Signing with the repository key."
           else
-            PASS=vivah-sideload; ALIAS=vivah
-            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -alias vivah -keyalg RSA -keysize 2048 \
-              -validity 10000 -storepass "$PASS" -keypass "$PASS" -dname "CN=Vivah Biodata, O=Vivah, C=IN"
-            echo "::warning::No release key set - APK signed with a throw-away key; uninstall the old app before installing a new build."
+            # Fixed, public sideload key stored in the repo: every build is signed with the SAME key,
+            # so a new build installs over the previous one. (Not secret - add your own key for the Play Store.)
+            cp crates/biodata-app/android/sideload.jks "$RUNNER_TEMP/release.jks"; PASS=vivah-sideload; ALIAS=vivah
+            echo "::notice::Signed with the shared sideload key. Add the ANDROID_KEYSTORE_* secrets to use your own."
           fi
           "$BT/zipalign" -f -p 4 merged.apk "$RUNNER_TEMP/aligned.apk"
           "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$ALIAS" \
             --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --out "$OUT" "$RUNNER_TEMP/aligned.apk"
           "$BT/apksigner" verify --verbose "$OUT" | head -8
+          "$BT/aapt2" dump badging "$OUT" | grep -E "^package|sdkVersion|targetSdk|native-code|launchable" || true
           [ -f raw/arm64.aab ] && cp raw/arm64.aab dist/Vivah-Biodata-PlayStore-arm64.aab || true
           ls -la dist
       - uses: actions/upload-artifact@v4
