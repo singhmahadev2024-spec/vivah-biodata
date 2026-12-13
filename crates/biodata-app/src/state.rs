@@ -43,6 +43,8 @@ pub struct AppState {
     pub zoom: Signal<u32>,
     pub library: Signal<Vec<LibraryEntry>>,
     pub confirm_clear: Signal<bool>,
+    /// Android-style navigation drawer (narrow screens).
+    pub drawer: Signal<bool>,
     /// When on, picking a Ganesha design sets both the page-top image and the faint background.
     pub art_both: Signal<bool>,
     /// Usage-statistics choice: `None` = not asked yet.
@@ -67,6 +69,7 @@ impl AppState {
             zoom: use_signal(|| 0),
             library: use_signal(Vec::new),
             confirm_clear: use_signal(|| false),
+            drawer: use_signal(|| false),
             art_both: use_signal(|| true),
             consent: use_signal(|| None),
             history: use_signal(Vec::new),
@@ -77,6 +80,22 @@ impl AppState {
     }
 
     /// Record an anonymous usage event (no-op unless the build has a server and the user agreed).
+    /// Opens the print dialog for the current biodata (shows the preview first so the page exists).
+    pub fn print_now(mut self) {
+        self.track("export", serde_json::json!({ "kind": "print" }));
+        spawn(async move {
+            self.tab.set(Tab::Preview);
+            crate::platform::delay_ms(350).await;
+            let html = biodata_core::render_html(&self.bio.read(), self.today.read().as_ref());
+            let paper = self.bio.read().settings.paper.css();
+            let name = self.bio.read().personal.full_name.trim().to_string();
+            let job = if name.is_empty() { "Biodata".to_string() } else { format!("Biodata – {name}") };
+            if !crate::platform::print(html, paper, job).await {
+                self.say("Printing isn't available here – use Save & share → Web page (.html) and print it from a browser.");
+            }
+        });
+    }
+
     /// Applies a Ganesha design to the page top or the faint background (or both when linked).
     pub fn pick_art(mut self, top: bool, art: biodata_core::Art) {
         let both = *self.art_both.peek();

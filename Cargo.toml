@@ -7,3 +7,9 @@ opt-level = "z"
 lto = true
 codegen-units = 1
 panic = "abort"
+
+# manganis 0.7.10 refuses to compile for 32-bit Android only because of a `compile_error!`
+# in a pointer-splitting JNI callback that works fine on 32-bit. Vendored with that one line
+# removed (see vendor/manganis/src/android/callback.rs) so the APK also runs on 32-bit phones.
+[patch.crates-io]
+manganis = { path = "vendor/manganis" }

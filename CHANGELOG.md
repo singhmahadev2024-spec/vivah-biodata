@@ -2,6 +2,8 @@
 
 ## 0.4.0
 
+- Android-style app shell on phones: top app bar, navigation drawer (side menu) with icons, bottom navigation (Edit / Preview / Templates / Save), larger edit fields and spacing, safe-area aware.
+- 32-bit ARM phones: patched `manganis` (vendor/) so the APK can include 32-bit code (many budget phones are 32-bit).
 - Admin panel: **live visitors** (header counter, overview card, 15 min / 1 h counts, by device) fed by a once-a-minute "still here" ping from opted-in apps; new **Earnings** tab (add/delete entries in ₹, totals today / 7 d / 30 d / all time, by source, per day, CSV export). Earnings are kept until deleted – the 7-day cleanup never touches them.
 - The website is installable as an app on phones (web manifest + icons).
 - One Ganesha design can now be applied to both the page top and the faint background (on by default); the 24 decorated designs are also listed for the background.

@@ -20,6 +20,18 @@ use views::{dialogs, editor::Editor, gallery::Gallery, preview::Preview, topbar:
 
 const CSS: &str = include_str!("style.css");
 
+/// Desktop window size; `VIVAH_WINDOW=480x860` previews the phone layout on a computer.
+#[cfg(feature = "desktop")]
+fn window_size() -> (f64, f64) {
+    std::env::var("VIVAH_WINDOW")
+        .ok()
+        .and_then(|v| {
+            let (w, h) = v.split_once('x')?;
+            Some((w.parse().ok()?, h.parse().ok()?))
+        })
+        .unwrap_or((1280.0, 860.0))
+}
+
 fn main() {
     dioxus::LaunchBuilder::new()
         .with_cfg(desktop! {
@@ -28,8 +40,8 @@ fn main() {
                 .with_window(
                     dioxus::desktop::WindowBuilder::new()
                         .with_title("Vivah – Matrimonial Biodata Maker")
-                        .with_inner_size(dioxus::desktop::LogicalSize::new(1280.0, 860.0))
-                        .with_min_inner_size(dioxus::desktop::LogicalSize::new(480.0, 600.0)),
+                        .with_inner_size({ let (w, h) = window_size(); dioxus::desktop::LogicalSize::new(w, h) })
+                        .with_min_inner_size(dioxus::desktop::LogicalSize::new(320.0, 480.0)),
                 )
         })
         .launch(App);
@@ -71,7 +83,6 @@ fn App() -> Element {
 
     let tab = *st.tab.read();
     let dialog = *st.dialog.read();
-    let t = ui_text::ui(st.language());
     rsx! {
         style { "{CSS}" }
         if cfg!(feature = "web") {
@@ -80,16 +91,16 @@ fn App() -> Element {
             document::Link { rel: "apple-touch-icon", href: "icon-192.png" }
             document::Meta { name: "theme-color", content: "#7a1f1f" }
         }
+        document::Meta { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" }
         div { class: "app",
             TopBar {}
-            div { class: "tabs",
-                button { class: if tab == Tab::Edit { "on" } else { "" }, onclick: move |_| st.tab.set(Tab::Edit), "{t.edit}" }
-                button { class: if tab == Tab::Preview { "on" } else { "" }, onclick: move |_| st.tab.set(Tab::Preview), "{t.preview}" }
-            }
+            views::mobile::AppBar {}
             div { class: "main",
                 div { id: "pane-edit", class: if tab == Tab::Edit { "pane" } else { "pane off" }, Editor {} }
                 div { id: "pane-preview", class: if tab == Tab::Preview { "pane" } else { "pane off" }, Preview {} }
             }
+            views::mobile::BottomNav {}
+            views::mobile::Drawer {}
             views::consent::ConsentBanner {}
             match dialog {
                 Dialog::None => rsx! {},
