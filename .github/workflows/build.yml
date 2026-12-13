@@ -312,12 +312,12 @@ jobs:
           # bridge the web UI needs for Print / Save / PDF / Updates, or the manifest lost its settings.
           rm -rf dexchk && mkdir dexchk && unzip -q -o "$OUT" 'classes*.dex' -d dexchk
           for m in AndroidNative printHtml saveBase64 saveText shareText downloadUpdate updateStatus installUpdate setAutoUpdate; do
-            cat dexchk/classes*.dex | grep -qa "$m" || { echo "::error::native bridge method '$m' is missing from the APK (R8 removed it)"; exit 1; }
+            grep -qa "$m" dexchk/classes*.dex || { echo "::error::native bridge method '$m' is missing from the APK (R8 removed it)"; exit 1; }
           done
           BADGE=$("$BT/aapt2" dump badging "$OUT")
-          echo "$BADGE" | grep -q "application-label:'Vivah Biodata'" || { echo "::error::app label is not 'Vivah Biodata'"; exit 1; }
-          echo "$BADGE" | grep -q "REQUEST_INSTALL_PACKAGES" || { echo "::error::install permission missing"; exit 1; }
-          for abi in arm64-v8a x86_64; do unzip -l "$OUT" | grep -q "lib/$abi/" || { echo "::error::$abi missing"; exit 1; }; done
+          grep -q "application-label:'Vivah Biodata'" <<< "$BADGE" || { echo "::error::app label is not 'Vivah Biodata'"; exit 1; }
+          grep -q "REQUEST_INSTALL_PACKAGES" <<< "$BADGE" || { echo "::error::install permission missing"; exit 1; }
+          for abi in arm64-v8a x86_64; do unzip -l "$OUT" > "$RUNNER_TEMP/list.txt"; grep -q "lib/$abi/" "$RUNNER_TEMP/list.txt" || { echo "::error::$abi missing"; exit 1; }; done
           echo "::notice::APK checks passed: bridge present, label, install permission, ABIs"
           "$BT/aapt2" dump badging "$OUT" | grep -E "^package|sdkVersion|targetSdk|native-code|launchable|debuggable" || true
           # Show the key facts as annotations too (readable on the run summary page).
