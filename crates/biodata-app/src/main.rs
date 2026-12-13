@@ -74,6 +74,12 @@ fn App() -> Element {
     let t = ui_text::ui(st.language());
     rsx! {
         style { "{CSS}" }
+        if cfg!(feature = "web") {
+            // Makes the website installable on phones ("Add to Home screen" / "Install app").
+            document::Link { rel: "manifest", href: "manifest.webmanifest" }
+            document::Link { rel: "apple-touch-icon", href: "icon-192.png" }
+            document::Meta { name: "theme-color", content: "#7a1f1f" }
+        }
         div { class: "app",
             TopBar {}
             div { class: "tabs",

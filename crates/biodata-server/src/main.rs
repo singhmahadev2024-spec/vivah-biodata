@@ -260,6 +260,11 @@ async fn config(State(st): State<AppState>, h: HeaderMap) -> Response {
     .into_response()
 }
 
+async fn live(State(st): State<AppState>, h: HeaderMap) -> Response {
+    guard!(st, h, false);
+    Json(st.db.live(now())).into_response()
+}
+
 async fn stats(State(st): State<AppState>, h: HeaderMap) -> Response {
     guard!(st, h, false);
     Json(st.db.stats(now())).into_response()
@@ -331,6 +336,59 @@ async fn export_csv(State(st): State<AppState>, h: HeaderMap) -> Response {
     ([(header::CONTENT_TYPE, "text/csv; charset=utf-8"), (header::CONTENT_DISPOSITION, "attachment; filename=\"events.csv\"")], out).into_response()
 }
 
+// ───────────────────────── earnings ─────────────────────────
+
+async fn earnings_list(State(st): State<AppState>, h: HeaderMap) -> Response {
+    guard!(st, h, false);
+    Json(json!({ "summary": st.db.earnings_summary(now()), "items": st.db.earnings(500) })).into_response()
+}
+
+#[derive(Deserialize)]
+struct NewEarning {
+    /// Amount in rupees, e.g. 499.50
+    amount: f64,
+    source: String,
+    note: Option<String>,
+    /// Optional unix time (seconds); defaults to now.
+    ts: Option<i64>,
+}
+
+async fn earnings_add(State(st): State<AppState>, h: HeaderMap, Json(e): Json<NewEarning>) -> Response {
+    guard!(st, h, true);
+    if !e.amount.is_finite() || e.amount.abs() > 100_000_000.0 || e.amount == 0.0 {
+        return err(StatusCode::BAD_REQUEST, "amount must be a non-zero number");
+    }
+    let source = clean(&e.source, 40);
+    if source.is_empty() {
+        return err(StatusCode::BAD_REQUEST, "source required");
+    }
+    let t = now();
+    let ts = e.ts.filter(|x| *x > 1_000_000_000 && *x <= t + 86_400).unwrap_or(t);
+    let paise = (e.amount * 100.0).round() as i64;
+    match st.db.add_earning(ts, paise, &source, &clean(&e.note.unwrap_or_default(), 200)) {
+        Some(id) => Json(json!({ "ok": true, "id": id })).into_response(),
+        None => err(StatusCode::INTERNAL_SERVER_ERROR, "storage error"),
+    }
+}
+
+async fn earnings_del(State(st): State<AppState>, h: HeaderMap, Path(id): Path<i64>) -> Response {
+    guard!(st, h, true);
+    Json(json!({ "deleted": st.db.delete_earning(id) })).into_response()
+}
+
+async fn earnings_csv(State(st): State<AppState>, h: HeaderMap) -> Response {
+    guard!(st, h, false);
+    let mut out = String::from("id,time_utc,amount_inr,source,note\n");
+    for e in st.db.earnings(100_000) {
+        out.push_str(&format!(
+            "{},{},{:.2},{},{}\n",
+            e["id"], e["ts"], e["amount"].as_i64().unwrap_or(0) as f64 / 100.0,
+            csv_cell(e["source"].as_str().unwrap_or("")), csv_cell(e["note"].as_str().unwrap_or(""))
+        ));
+    }
+    ([(header::CONTENT_TYPE, "text/csv; charset=utf-8"), (header::CONTENT_DISPOSITION, "attachment; filename=\"earnings.csv\"")], out).into_response()
+}
+
 // ───────────────────────── pages ─────────────────────────
 
 fn secure_headers(mut r: Response) -> Response {
@@ -370,11 +428,15 @@ pub fn app(st: AppState) -> Router {
         .route("/api/admin/logout", post(logout))
         .route("/api/admin/config", get(config))
         .route("/api/admin/stats", get(stats))
+        .route("/api/admin/live", get(live))
         .route("/api/admin/sessions", get(sessions))
         .route("/api/admin/sessions/{id}", delete(del_session))
         .route("/api/admin/events", get(events))
         .route("/api/admin/events/{id}", delete(del_event))
         .route("/api/admin/purge", post(purge))
+        .route("/api/admin/earnings", get(earnings_list).post(earnings_add))
+        .route("/api/admin/earnings/{id}", delete(earnings_del))
+        .route("/api/admin/earnings.csv", get(earnings_csv))
         .route("/api/admin/export.csv", get(export_csv))
         .layer(DefaultBodyLimit::max(64 * 1024))
         .with_state(st)
@@ -448,6 +510,33 @@ mod tests {
 
     fn ev(n: &str, p: &str) -> NewEvent {
         NewEvent { name: n.into(), props: p.into() }
+    }
+
+    #[test]
+    fn heartbeat_counts_as_live_but_is_not_stored() {
+        let db = Db::open(":memory:").unwrap();
+        db.insert(&meta("session-aaaa"), &[ev("app_open", "{}")], 1000).unwrap();
+        db.insert(&meta("session-aaaa"), &[ev("heartbeat", "{}")], 1100).unwrap();
+        db.insert(&meta("session-bbbb"), &[ev("heartbeat", "{}")], 1050).unwrap();
+        assert_eq!(db.event_count(), 1);
+        let l = db.live(1200);
+        assert_eq!(l["now"], 2);
+        assert_eq!(db.live(1100 + 301)["now"], 0);
+    }
+
+    #[test]
+    fn earnings_survive_purge_and_sum() {
+        let db = Db::open(":memory:").unwrap();
+        let now = 1_800_000_000;
+        db.add_earning(now - 10, 49_950, "Donation", "").unwrap();
+        db.add_earning(now - 8 * 86_400, 10_000, "Ads", "old").unwrap();
+        db.add_earning(now - 5, -5_000, "Refund", "").unwrap();
+        db.purge_before(now + 1);
+        let m = db.earnings_summary(now);
+        assert_eq!(m["total"], 54_950);
+        assert_eq!(m["d7"], 44_950);
+        assert_eq!(db.earnings(10).len(), 3);
+        assert_eq!(db.delete_earning(1), 1);
     }
 
     #[test]

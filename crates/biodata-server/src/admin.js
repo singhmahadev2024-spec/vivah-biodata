@@ -38,8 +38,9 @@
   }
   function props(p) { return Object.keys(p || {}).map(function (k) { return k + "=" + p[k]; }).join("  "); }
 
-  function showLogin() { $("app").classList.add("hide"); $("login").classList.remove("hide"); stop(); }
-  function showApp() { $("login").classList.add("hide"); $("app").classList.remove("hide"); }
+  function showLogin() { $("app").classList.add("hide"); $("login").classList.remove("hide"); stop(); if (liveTimer) { clearInterval(liveTimer); liveTimer = null; } }
+  var liveTimer = null;
+  function showApp() { $("login").classList.add("hide"); $("app").classList.remove("hide"); pollLive(); if (!liveTimer) liveTimer = setInterval(pollLive, 5000); }
   function stop() { if (timer) { clearInterval(timer); timer = null; } }
 
   function bars(title, rows) {
@@ -58,11 +59,14 @@
       v.textContent = "";
       v.appendChild(el("div", { "class": "note", text: "Data is deleted automatically " + Math.round(cfg.retention_seconds / 86400 * 10) / 10 + " days after it was recorded. Only activity events are stored – never the biodata content or any personal details typed by users." }));
       var cards = el("div", { "class": "cards" });
-      [["Active now (5 min)", s.active_now], ["Sessions (24 h)", s.sessions_24h], ["Events (24 h)", s.events_24h], ["Sessions stored", s.sessions], ["Events stored", s.events]].forEach(function (x) {
+      cards.appendChild(el("div", { "class": "card live" }, [el("div", { "class": "n", text: String(s.live.now) }), el("div", { "class": "l", text: "Live visitors now (last 5 min)" }),
+        el("div", { "class": "l", text: s.live.last_15m + " in 15 min · " + s.live.last_hour + " in 1 h" })]));
+      [["Sessions (24 h)", s.sessions_24h], ["Events (24 h)", s.events_24h], ["Sessions stored", s.sessions], ["Events stored", s.events]].forEach(function (x) {
         cards.appendChild(el("div", { "class": "card" }, [el("div", { "class": "n", text: String(x[1]) }), el("div", { "class": "l", text: x[0] })]));
       });
       v.appendChild(cards);
       var g = el("div", { "class": "grid2" });
+      g.appendChild(bars("Live visitors by device", s.live.platforms));
       g.appendChild(bars("Events per day", s.daily.map(function (d) { return { key: d.key, n: d.n }; })));
       g.appendChild(bars("What users do", s.by_name));
       g.appendChild(bars("Templates chosen", s.templates));
@@ -144,7 +148,48 @@
     });
   }
 
-  var TABS = [["overview", "Overview", overview], ["live", "Live events", live], ["sessions", "Sessions", sessions], ["data", "Data & retention", data]];
+  function inr(paise) { return (paise < 0 ? "-" : "") + "₹" + (Math.abs(paise) / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+  function earnings(v) {
+    return api("GET", "/api/admin/earnings").then(function (r) {
+      var m = r.summary;
+      v.textContent = "";
+      v.appendChild(el("div", { "class": "note", text: "Earnings are records you enter here (ads, donations, premium sales…). Unlike activity data they are kept until you delete them – the 7-day cleanup does not touch them. Amounts in Indian rupees; days are UTC." }));
+      var cards = el("div", { "class": "cards" });
+      [["Today", m.today], ["Last 7 days", m.d7], ["Last 30 days", m.d30], ["All time", m.total]].forEach(function (x) {
+        cards.appendChild(el("div", { "class": "card" }, [el("div", { "class": "n", text: inr(x[1]) }), el("div", { "class": "l", text: x[0] })]));
+      });
+      v.appendChild(cards);
+      var amount = el("input", { type: "number", step: "0.01", placeholder: "Amount ₹", required: "required", style: "width:130px" });
+      var source = el("input", { type: "text", placeholder: "Source (e.g. AdSense, UPI, Premium)", maxlength: "40", required: "required", list: "srcs" });
+      var note = el("input", { type: "text", placeholder: "Note (optional)", maxlength: "200", style: "min-width:200px" });
+      var dl = el("datalist", { id: "srcs" }, ["Ads", "Donation", "Premium", "Sponsorship", "Other"].map(function (x) { return el("option", { value: x }); }));
+      var f = el("form", { "class": "add" }, [amount, source, note, dl, el("button", { type: "submit", text: "Add earning" })]);
+      f.addEventListener("submit", function (e) {
+        e.preventDefault();
+        api("POST", "/api/admin/earnings", { amount: Number(amount.value), source: source.value, note: note.value }).then(function () { render(); }).catch(function (er) { alert("Could not add: " + er.message); });
+      });
+      v.appendChild(el("div", { "class": "card" }, [el("h2", { text: "Add an earning (use a negative amount for a refund)" }), f]));
+      var g = el("div", { "class": "grid2", style: "margin-top:12px" });
+      g.appendChild(bars("By source (₹)", m.by_source.map(function (x) { return { key: x.key, n: Math.round(x.n / 100) }; })));
+      g.appendChild(bars("Per day, last 30 days (₹)", m.daily.map(function (x) { return { key: x.key, n: Math.round(x.n / 100) }; })));
+      v.appendChild(g);
+      var t = el("table", { style: "margin-top:12px" }, [el("tr", {}, ["When", "Amount", "Source", "Note", ""].map(function (h) { return el("th", { text: h }); }))]);
+      r.items.forEach(function (it) {
+        t.appendChild(el("tr", {}, [el("td", { text: when(it.ts) }), el("td", { "class": it.amount < 0 ? "neg" : "pos", text: inr(it.amount) }), el("td", { text: it.source }), el("td", { text: it.note }),
+          el("td", {}, [el("button", { "class": "danger", text: "Delete", on: { click: function () { if (confirm("Delete this earning entry?")) api("DELETE", "/api/admin/earnings/" + it.id).then(render); } } })])]));
+      });
+      if (!r.items.length) t.appendChild(el("tr", {}, [el("td", { colspan: "5", text: "No earnings recorded yet." })]));
+      v.appendChild(el("div", { "class": "scroll" }, [t]));
+      v.appendChild(el("div", { "class": "tools", style: "margin-top:12px" }, [el("a", { "class": "btn", href: "/api/admin/earnings.csv", text: "Export earnings (CSV)" })]));
+    });
+  }
+
+  function pollLive() {
+    api("GET", "/api/admin/live").then(function (l) { $("livepill").textContent = "● " + l.now + " live"; }).catch(function () {});
+  }
+
+  var TABS = [["overview", "Overview", overview], ["live", "Live events", live], ["sessions", "Sessions", sessions], ["earnings", "Earnings", earnings], ["data", "Data & retention", data]];
   function render() {
     var v = $("view"), t = $("tabs");
     t.textContent = "";

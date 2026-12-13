@@ -44,6 +44,12 @@ input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-r
 #login button{width:100%;background:var(--maroon);color:#fff;border-color:var(--maroon);padding:9px}
 .err{color:var(--red);min-height:1.2em}
 .hide{display:none}
+.livepill{background:#e8f6ec;color:#17692f;border:1px solid #b9e0c4;border-radius:99px;padding:3px 12px;font-weight:700;white-space:nowrap}
+.card.livebg{background:#f1faf3}
+.card.live{background:#f1faf3;border-color:#b9e0c4}
+.card.live .n{color:#17692f;font-size:40px}
+.pos{color:#17692f}.neg{color:#b3261e}
+form.add{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .scroll{overflow-x:auto}
 </style>
 </head>
@@ -58,6 +64,7 @@ input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-r
 <div id="app" class="hide">
   <header>
     <h1>🪔 Vivah Biodata – Admin</h1>
+    <span id="livepill" class="livepill" title="Visitors active in the last 5 minutes">● – live</span>
     <nav id="tabs"></nav>
     <button id="out">Sign out</button>
   </header>

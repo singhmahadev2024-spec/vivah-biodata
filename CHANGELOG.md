@@ -2,6 +2,8 @@
 
 ## 0.4.0
 
+- Admin panel: **live visitors** (header counter, overview card, 15 min / 1 h counts, by device) fed by a once-a-minute "still here" ping from opted-in apps; new **Earnings** tab (add/delete entries in ₹, totals today / 7 d / 30 d / all time, by source, per day, CSV export). Earnings are kept until deleted – the 7-day cleanup never touches them.
+- The website is installable as an app on phones (web manifest + icons).
 - One Ganesha design can now be applied to both the page top and the faint background (on by default); the 24 decorated designs are also listed for the background.
 - Android downloads are a single `Vivah-Biodata.apk`; intermediate per-architecture files are no longer published.
 - Separate **Preview** and **Print** buttons in the top bar.

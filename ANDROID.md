@@ -10,6 +10,9 @@ There is **one app for every phone**: `Vivah-Biodata.apk` contains 64-bit ARM (a
 
 The Play Store bundle (`.aab`) is a separate artifact for developers - ignore it for sideloading.
 
+## Easiest option: install from the browser (no APK)
+Open the website in Chrome on the phone, tap the ⋮ menu → **Install app** (or **Add to Home screen**). It becomes an app icon, works on every Android version Chrome supports, never says "App not installed", and updates itself.
+
 ## If the install fails ("App not installed")
 Android refuses to install over an app signed with a different key. Builds before v0.4.0 used a random key each time, so **uninstall any older Vivah Biodata first**, then install the new APK. From now on every build uses the same key (`android/sideload.jks`, public), so later builds update in place. Also check the phone has free space and that the file downloaded completely (~30-60 MB).
 

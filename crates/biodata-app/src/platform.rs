@@ -413,6 +413,18 @@ try {{
   var id = localStorage.getItem("vb_sid");
   if (!id) {{ var a = new Uint8Array(12); crypto.getRandomValues(a); id = Array.from(a, function (x) {{ return ("0" + x.toString(16)).slice(-2); }}).join(""); localStorage.setItem("vb_sid", id); }}
   window.__vbq = window.__vbq || [];
+  window.__vblang = {lang:?};
+  // While the app is open and visible, say "still here" once a minute so the admin sees live visitors.
+  if (!window.__vbhb) {{
+    window.__vbhb = setInterval(function () {{
+      try {{
+        if (document.visibilityState === "hidden" || localStorage.getItem("vb_consent") !== "1") return;
+        var sid = localStorage.getItem("vb_sid"); if (!sid) return;
+        fetch({url:?} + "/api/events", {{ method: "POST", headers: {{ "content-type": "application/json" }}, keepalive: true,
+          body: JSON.stringify({{ session: sid, platform: "{platform}", version: "{version}", lang: window.__vblang || "", events: [{{ name: "heartbeat", props: {{}} }}] }}) }}).catch(function () {{}});
+      }} catch (e) {{}}
+    }}, 60000);
+  }}
   window.__vbq.push({{ name: {name:?}, props: {props_json} }});
   if (!window.__vbt) {{
     window.__vbt = setTimeout(function () {{

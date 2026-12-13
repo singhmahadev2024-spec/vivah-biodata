@@ -53,7 +53,12 @@ impl Db {
              CREATE INDEX IF NOT EXISTS ev_ts ON events(ts);
              CREATE INDEX IF NOT EXISTS ev_session ON events(session, ts);
              CREATE INDEX IF NOT EXISTS ev_name ON events(name, ts);
-             CREATE INDEX IF NOT EXISTS se_last ON sessions(last_seen);",
+             CREATE INDEX IF NOT EXISTS se_last ON sessions(last_seen);
+             -- Earnings are business records: they are NOT removed by the 7-day retention or by 'delete all'.
+             CREATE TABLE IF NOT EXISTS earnings(
+               id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, amount INTEGER NOT NULL,
+               source TEXT NOT NULL, note TEXT NOT NULL DEFAULT '');
+             CREATE INDEX IF NOT EXISTS ea_ts ON earnings(ts);",
         )?;
         Ok(Db(Mutex::new(c)))
     }
@@ -74,7 +79,9 @@ impl Db {
              ON CONFLICT(id) DO UPDATE SET last_seen=?2, platform=?3, version=?4, lang=?5",
             params![m.session, now, m.platform, m.version, m.lang],
         )?;
-        for e in evs {
+        // "heartbeat" only proves the visitor is still here (updates last_seen); it is not stored.
+        let evs: Vec<&NewEvent> = evs.iter().filter(|e| e.name != "heartbeat").collect();
+        for e in &evs {
             tx.execute("INSERT INTO events(session,ts,name,props) VALUES(?1,?2,?3,?4)", params![m.session, now, e.name, e.props])?;
         }
         tx.execute("UPDATE sessions SET events = events + ?2 WHERE id = ?1", params![m.session, evs.len() as i64])?;
@@ -160,6 +167,65 @@ impl Db {
         .unwrap_or_default()
     }
 
+    /// Visitors seen in the last 5 minutes (apps ping every minute while open) with a breakdown.
+    pub fn live(&self, now: i64) -> Value {
+        let since = now - 300;
+        let c = self.c();
+        let count = |sql: &str, p: i64| c.query_row(sql, [p], |r| r.get::<_, i64>(0)).unwrap_or(0);
+        let now5 = count("SELECT COUNT(*) FROM sessions WHERE last_seen >= ?1", since);
+        let m15 = count("SELECT COUNT(*) FROM sessions WHERE last_seen >= ?1", now - 900);
+        let h1 = count("SELECT COUNT(*) FROM sessions WHERE last_seen >= ?1", now - 3600);
+        let by = |col: &str| -> Vec<Value> {
+            let sql = format!("SELECT {col}, COUNT(*) FROM sessions WHERE last_seen >= ?1 GROUP BY 1 ORDER BY 2 DESC LIMIT 8");
+            c.prepare(&sql)
+                .and_then(|mut st| {
+                    st.query_map([since], |r| Ok(serde_json::json!({"key": r.get::<_, String>(0)?, "n": r.get::<_, i64>(1)?})))
+                        .map(|it| it.filter_map(Result::ok).collect())
+                })
+                .unwrap_or_default()
+        };
+        serde_json::json!({ "now": now5, "last_15m": m15, "last_hour": h1, "platforms": by("platform"), "languages": by("lang") })
+    }
+
+    pub fn add_earning(&self, ts: i64, amount: i64, source: &str, note: &str) -> Option<i64> {
+        let c = self.c();
+        c.execute("INSERT INTO earnings(ts,amount,source,note) VALUES(?1,?2,?3,?4)", params![ts, amount, source, note]).ok()?;
+        Some(c.last_insert_rowid())
+    }
+
+    pub fn delete_earning(&self, id: i64) -> usize {
+        self.c().execute("DELETE FROM earnings WHERE id=?1", [id]).unwrap_or(0)
+    }
+
+    pub fn earnings(&self, limit: i64) -> Vec<Value> {
+        let c = self.c();
+        let mut st = match c.prepare("SELECT id,ts,amount,source,note FROM earnings ORDER BY ts DESC, id DESC LIMIT ?1") {
+            Ok(s) => s,
+            Err(_) => return vec![],
+        };
+        st.query_map([limit], |r| {
+            Ok(serde_json::json!({"id": r.get::<_, i64>(0)?, "ts": r.get::<_, i64>(1)?, "amount": r.get::<_, i64>(2)?,
+                "source": r.get::<_, String>(3)?, "note": r.get::<_, String>(4)?}))
+        })
+        .map(|it| it.filter_map(Result::ok).collect())
+        .unwrap_or_default()
+    }
+
+    /// Amounts are stored in paise (1/100 rupee).
+    pub fn earnings_summary(&self, now: i64) -> Value {
+        let sum = |since: i64| -> i64 {
+            self.c().query_row("SELECT COALESCE(SUM(amount),0) FROM earnings WHERE ts >= ?1", [since], |r| r.get(0)).unwrap_or(0)
+        };
+        let today = now - now.rem_euclid(86_400); // UTC midnight
+        let by_source = self.top("SELECT source, SUM(amount) FROM earnings WHERE ts >= ?1 AND ?2 > 0 GROUP BY 1 ORDER BY 2 DESC LIMIT 20", now, 0);
+        let daily = self.top("SELECT strftime('%Y-%m-%d', ts,'unixepoch'), SUM(amount) FROM earnings WHERE ts >= ?1 AND ?2 > 0 GROUP BY 1 ORDER BY 1", now, now - 30 * 86_400);
+        let count: i64 = self.c().query_row("SELECT COUNT(*) FROM earnings", [], |r| r.get(0)).unwrap_or(0);
+        serde_json::json!({
+            "today": sum(today), "d7": sum(now - 7 * 86_400), "d30": sum(now - 30 * 86_400), "total": sum(0),
+            "count": count, "by_source": by_source, "daily": daily,
+        })
+    }
+
     pub fn stats(&self, now: i64) -> Value {
         let day = now - 86_400;
         let (events, sessions, ev24, se24, active, oldest): (i64, i64, i64, i64, i64, Option<i64>) = {
@@ -183,6 +249,7 @@ impl Db {
         serde_json::json!({
             "events": events, "sessions": sessions, "events_24h": ev24, "sessions_24h": se24,
             "active_now": active, "oldest_event": oldest,
+            "live": self.live(now),
             "by_name": names, "templates": templates, "exports": exports, "languages": langs,
             "platforms": platforms, "daily": daily,
         })

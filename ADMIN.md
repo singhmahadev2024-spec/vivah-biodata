@@ -26,3 +26,7 @@ Build with the server URL: `VIVAH_ANALYTICS_URL=https://your-server cargo build 
 
 ## Privacy
 Only activity events are stored (template chosen, language, export kind, undo, …) under a random anonymous id. **Biodata content is never sent.** Users are asked first (opt-in banner) and can switch it off in the editor; declining deletes the id.
+
+## Live visitors & earnings
+- **Live visitors** = opted-in app instances seen in the last 5 minutes (apps ping once a minute while open and visible; the ping is not stored as an event). Shown as a counter in the header and on the Overview.
+- **Earnings** tab: record income manually (amount in ₹, source, note); totals for today / 7 days / 30 days / all time, by source and per day, CSV export. Earnings are business records and are **not** deleted by the 7-day cleanup or by "Delete ALL data". The app does not collect payments itself – automatic revenue (ads, UPI/Razorpay payments) would need an integration with that provider.

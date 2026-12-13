@@ -301,10 +301,15 @@ jobs:
             echo "::notice::Signed with the shared sideload key. Add the ANDROID_KEYSTORE_* secrets to use your own."
           fi
           "$BT/zipalign" -f -p 4 merged.apk "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$ALIAS" \
+          "$BT/apksigner" sign --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$ALIAS" \
             --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --out "$OUT" "$RUNNER_TEMP/aligned.apk"
           "$BT/apksigner" verify --verbose "$OUT" | head -8
-          "$BT/aapt2" dump badging "$OUT" | grep -E "^package|sdkVersion|targetSdk|native-code|launchable" || true
+          "$BT/aapt2" dump badging "$OUT" | grep -E "^package|sdkVersion|targetSdk|native-code|launchable|debuggable" || true
+          # Show the key facts as annotations too (readable on the run summary page).
+          { "$BT/aapt2" dump badging "$OUT" | grep -E "^package|sdkVersion|targetSdk|native-code|launchable|debuggable";
+            "$BT/apksigner" verify --verbose --print-certs "$OUT" | grep -E "^Verifies|scheme|Signer #1 certificate (DN|SHA-256)";
+            ls -l "$OUT" | awk '{print "size bytes: " $5}'; } 2>&1 | while IFS= read -r l; do echo "::notice::APK ${l:0:300}"; done
           mkdir -p play && { [ -f raw/arm64.aab ] && cp raw/arm64.aab play/Vivah-Biodata-PlayStore-arm64.aab || true; }
           ls -la dist play
       # The ONLY file a user needs: one APK that installs on every Android phone/tablet.
