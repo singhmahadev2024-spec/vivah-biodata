@@ -23,4 +23,4 @@ long_description = "Create, preview and print a professional traditional Indian 
 proguard_rules = ["android/proguard-rules.pro"]
 min_sdk = 24
 target_sdk = 34
-compile_sdk = 34
+compile_sdk = 35
