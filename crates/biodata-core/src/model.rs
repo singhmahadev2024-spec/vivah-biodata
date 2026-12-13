@@ -493,6 +493,14 @@ pub enum Art {
     Arch,
     Petals,
     Flanked,
+    /// Ganesha ringed by sun rays.
+    Rays,
+    /// Ganesha inside a lotus mandala.
+    Mandala,
+    /// Ganesha under a lotus halo.
+    Halo,
+    /// Ganesha in a scalloped temple frame.
+    Shrine,
     /// One of the twenty decorated designs.
     Decor(crate::ornaments::Decor),
     /// One of 100 generated decorated designs (0..100).
@@ -505,7 +513,7 @@ impl Art {
         (0..crate::ornaments::GEN_COUNT).map(Art::Gen)
     }
 
-    pub const ALL: [Art; 33] = [
+    pub const ALL: [Art; 37] = [
         Art::Template,
         Art::None,
         Art::Solid,
@@ -519,6 +527,10 @@ impl Art {
         Art::Arch,
         Art::Petals,
         Art::Flanked,
+        Art::Rays,
+        Art::Mandala,
+        Art::Halo,
+        Art::Shrine,
         Art::Decor(crate::ornaments::Decor::SunBurst),
         Art::Decor(crate::ornaments::Decor::ScallopCrest),
         Art::Decor(crate::ornaments::Decor::DiamondFrame),
@@ -555,6 +567,10 @@ impl Art {
             Art::Arch => "Temple arch",
             Art::Petals => "Lotus petals",
             Art::Flanked => "With swastik",
+            Art::Rays => "Sun rays",
+            Art::Mandala => "Mandala",
+            Art::Halo => "Lotus halo",
+            Art::Shrine => "Shrine frame",
             Art::Decor(d) => d.label(),
             Art::Gen(_) => "Decorated",
         }
@@ -569,7 +585,7 @@ impl Art {
     /// Only vector art can be used as a faint page watermark.
     /// Decorated (ornament + Ganesha) designs, as opposed to plain images.
     pub fn is_decorated(self) -> bool {
-        matches!(self, Art::Medallion | Art::Arch | Art::Petals | Art::Flanked | Art::Decor(_) | Art::Gen(_))
+        matches!(self, Art::Medallion | Art::Arch | Art::Petals | Art::Flanked | Art::Rays | Art::Mandala | Art::Halo | Art::Shrine | Art::Decor(_) | Art::Gen(_))
     }
     pub fn is_vector(self) -> bool {
         !matches!(self, Art::Painting | Art::Leaf)

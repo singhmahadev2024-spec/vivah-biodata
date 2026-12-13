@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Four new Ganesha designs for the emblem and the faint background watermark: Sun rays, Mandala, Lotus halo, Shrine frame (vector, drawn from the existing artwork, so they stay sharp and take the theme colour).
 - App icon: custom Ganesha launcher icon on Android (adaptive + legacy), favicon for the web app, window icon on desktop.
 - Menu, bottom-bar and drawer icons restored on phones.
 - Android APK is now a proper release build (not debuggable) with the app icon; CI checks this.

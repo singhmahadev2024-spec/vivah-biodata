@@ -30,6 +30,14 @@ pub enum Motif {
     Petals,
     /// Turbaned Ganesha flanked by two swastikas (vector).
     Flanked,
+    /// Ganesha ringed by sun rays (vector).
+    Rays,
+    /// Ganesha inside a lotus mandala (vector).
+    Mandala,
+    /// Ganesha under a lotus halo (vector).
+    Halo,
+    /// Ganesha in a scalloped temple frame (vector).
+    Shrine,
     /// One of twenty decorated designs (vector).
     Decor(crate::ornaments::Decor),
     /// One of 100 generated decorated designs (vector), index 0..100.
@@ -56,7 +64,7 @@ fn vector_src(m: Motif) -> Option<&'static str> {
         Motif::Banner => Some(BANNER),
         Motif::Garland => Some(GARLAND),
         Motif::Painting | Motif::Leaf => None,
-        Motif::Medallion | Motif::Arch | Motif::Petals | Motif::Flanked | Motif::Decor(_) | Motif::Gen(_) => None,
+        Motif::Medallion | Motif::Arch | Motif::Petals | Motif::Flanked | Motif::Rays | Motif::Mandala | Motif::Halo | Motif::Shrine | Motif::Decor(_) | Motif::Gen(_) => None,
     }
 }
 
@@ -146,6 +154,58 @@ fn composite(m: Motif) -> Option<(f32, f32, String)> {
             g.push_str(&nest(Motif::Turban, 220.0, 0.0, 460.0, 560.0));
             g.push_str("</g>");
             Some((900.0, 560.0, g))
+        }
+        Motif::Rays => {
+            let mut g = String::from("<g>");
+            for i in 0..36 {
+                let a = i as f32 * 10.0;
+                let (l, w) = if i % 2 == 0 { (120.0, 9.0) } else { (70.0, 6.0) };
+                g.push_str(&format!(
+                    "<path fill=\"#000\" transform=\"rotate({a} 350 350)\" d=\"M{} {}l{w} {l}h-{}Z\"/>",
+                    350.0 - w / 2.0, 350.0 - 335.0, w
+                ));
+            }
+            g.push_str(&ring(350.0, 350.0, 205.0, 198.0));
+            g.push_str(&nest(Motif::Line, 150.0, 140.0, 400.0, 420.0));
+            g.push_str("</g>");
+            Some((700.0, 700.0, g))
+        }
+        Motif::Mandala => {
+            let mut g = String::from("<g>");
+            for (n, r, k) in [(16, 330.0, 1.0f32), (12, 270.0, 0.8), (8, 215.0, 0.6)] {
+                for i in 0..n {
+                    let a = i as f32 * 360.0 / n as f32;
+                    g.push_str(&format!(
+                        "<path fill=\"#000\" transform=\"rotate({a} 350 350)\" d=\"M350 {}c{} {} {} {} 0 {}c-{} -{} -{} -{} 0 -{}Z\"/>",
+                        350.0 - r, 26.0 * k, 24.0 * k, 28.0 * k, 54.0 * k, 78.0 * k, 26.0 * k, 24.0 * k, 28.0 * k, 54.0 * k, 78.0 * k
+                    ));
+                }
+            }
+            g.push_str(&ring(350.0, 350.0, 165.0, 158.0));
+            g.push_str(&nest(Motif::Solid, 210.0, 210.0, 280.0, 280.0));
+            g.push_str("</g>");
+            Some((700.0, 700.0, g))
+        }
+        Motif::Halo => {
+            let mut g = String::from("<g>");
+            g.push_str(&ring(300.0, 260.0, 250.0, 242.0));
+            g.push_str(&ring(300.0, 260.0, 226.0, 222.0));
+            for i in 0..9 {
+                let a = -80.0 + i as f32 * 20.0;
+                g.push_str(&format!(
+                    "<path fill=\"#000\" transform=\"rotate({a} 300 260)\" d=\"M300 -8c20 22 22 46 0 70c-22-24-20-48 0-70Z\"/>"
+                ));
+            }
+            g.push_str(&nest(Motif::Lotus, 80.0, 90.0, 440.0, 560.0));
+            g.push_str("</g>");
+            Some((600.0, 680.0, g))
+        }
+        Motif::Shrine => {
+            let mut g = String::from("<g>");
+            g.push_str("<path fill=\"#000\" fill-rule=\"evenodd\" d=\"M30 720V300c0-40 30-60 60-60 0-60 50-90 90-90 20-60 80-90 120-90s100 30 120 90c40 0 90 30 90 90 30 0 60 20 60 60V720ZM46 704V300c0-30 20-44 50-44 6 0 10-6 10-12 0-50 40-78 80-78 14 0 22-8 26-18 14-46 54-72 88-72s74 26 88 72c4 10 12 18 26 18 40 0 80 28 80 78 0 6 4 12 10 12 30 0 50 14 50 44V704Z\"/>");
+            g.push_str(&nest(Motif::Line, 100.0, 190.0, 400.0, 500.0));
+            g.push_str("</g>");
+            Some((600.0, 730.0, g))
         }
         Motif::Decor(d) => Some(crate::ornaments::build(d)),
         Motif::Gen(i) => Some(crate::ornaments::build_gen(i)),
