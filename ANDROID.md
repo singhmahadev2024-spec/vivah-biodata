@@ -3,7 +3,7 @@
 The Android app is built by GitHub Actions (workflow **Build all platforms**) on every push to `main`.
 
 ## Install on your phone (sideload)
-There is **one app for every phone**: `Vivah-Biodata.apk` contains 64-bit ARM (all phones and tablets since ~2017) and x86_64 (emulators, Chromebooks) code, so the same file installs on any 64-bit Android 7.0+ device. 32-bit-only phones are not supported by the UI framework.
+There is **one app for every phone**: `Vivah-Biodata.apk` contains 64-bit ARM (most phones), 32-bit ARM (budget and older phones) and x86_64 (emulators, Chromebooks) code, so the same file installs on any Android 7.0+ device. 32-bit phones are covered too (the file also contains 32-bit ARM code).
 1. Open the repository on GitHub → **Actions** → the latest green **Build all platforms** run (or the **Releases** page).
 2. Under **Artifacts** download **Vivah-Biodata-Android-APK** and unzip it.
 3. Copy `Vivah-Biodata.apk` to the phone, open it and allow "install unknown apps" when asked.
