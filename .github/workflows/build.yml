@@ -307,15 +307,15 @@ jobs:
           "$BT/apksigner" sign --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
             --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$ALIAS" \
             --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --out "$OUT" "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" verify --verbose "$OUT" | head -8
+          "$BT/apksigner" verify --verbose "$OUT" | awk "NR<=8"
           "$BT/aapt2" dump badging "$OUT" | grep -E "^package|sdkVersion|targetSdk|native-code|launchable|debuggable" || true
           # Show the key facts as annotations too (readable on the run summary page).
           { "$BT/aapt2" dump badging "$OUT" | grep -E "^package|sdkVersion|targetSdk|native-code|launchable|debuggable|application-icon|application-label:";
-            "$BT/aapt2" dump xmltree --file res/mipmap-anydpi-v26/ic_launcher.xml "$OUT" | grep -E "drawable|mipmap" | head -4;
-            unzip -l "$OUT" | grep -E "res/(mipmap|drawable)[^ ]*\.(png|webp)" | awk '{print $1, $4}' | head -8;
+            "$BT/aapt2" dump xmltree --file res/mipmap-anydpi-v26/ic_launcher.xml "$OUT" | grep -E "drawable|mipmap" | awk "NR<=4";
+            unzip -l "$OUT" | grep -E "res/(mipmap|drawable)[^ ]*\.(png|webp)" | awk 'NR<=8 {print $1, $4}';
             unzip -l "$OUT" | grep -cE "lib/armeabi-v7a/.*\.so" | sed 's/^/armeabi-v7a libs: /';
             "$BT/apksigner" verify --verbose --print-certs "$OUT" | grep -E "^Verifies|scheme|Signer #1 certificate (DN|SHA-256)";
-            ls -l "$OUT" | awk '{print "size bytes: " $5}'; } 2>&1 | while IFS= read -r l; do echo "::notice::APK ${l:0:300}"; done
+            ls -l "$OUT" | awk '{print "size bytes: " $5}'; } 2>&1 | while IFS= read -r l; do echo "::notice::APK ${l:0:300}"; done || true
           mkdir -p play && { [ -f raw/arm64.aab ] && cp raw/arm64.aab play/Vivah-Biodata-PlayStore-arm64.aab || true; }
           ls -la dist play
       # The ONLY file a user needs: one APK that installs on every Android phone/tablet.
