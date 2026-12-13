@@ -333,7 +333,10 @@ jobs:
           BADGE=$("$BT/aapt2" dump badging "$OUT")
           grep -q "application-label:'Vivah Biodata'" <<< "$BADGE" || { echo "::error::app label is not 'Vivah Biodata'"; exit 1; }
           if grep -q "application-debuggable" <<< "$BADGE"; then echo "::error::APK is still a debug build"; exit 1; fi
-          grep -q "application-icon-[0-9]*:'[^']*\.png'" <<< "$BADGE" || { echo "::error::our app icon (png) is not the launcher icon"; exit 1; }
+          ICONS=$(grep "^application-icon" <<< "$BADGE" | awk 'NR<=6' | tr '\n' ' ')
+          echo "::notice::launcher icons: $ICONS"
+          grep -q "^application-icon" <<< "$BADGE" || { echo "::error::no launcher icon at all"; exit 1; }
+          if grep "^application-icon" <<< "$BADGE" | grep -q "webp"; then echo "::error::still the default (webp) launcher icon: $ICONS"; exit 1; fi
           grep -q "REQUEST_INSTALL_PACKAGES" <<< "$BADGE" || { echo "::error::install permission missing"; exit 1; }
           for abi in arm64-v8a x86_64; do unzip -l "$OUT" > "$RUNNER_TEMP/list.txt"; grep -q "lib/$abi/" "$RUNNER_TEMP/list.txt" || { echo "::error::$abi missing"; exit 1; }; done
           echo "::notice::APK checks passed: bridge present, label, install permission, ABIs"
