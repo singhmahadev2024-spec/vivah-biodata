@@ -279,7 +279,7 @@ jobs:
           echo "Native libraries inside the merged APK:"
           unzip -l merged.apk | grep -E 'lib/[^/]+/.+\.so' || true
           for abi in arm64-v8a x86_64; do
-            unzip -l merged.apk | grep -q "lib/$abi/" || { echo "::error::missing $abi in merged APK"; exit 1; }
+            unzip -l merged.apk > "$RUNNER_TEMP/m.txt"; grep -q "lib/$abi/" "$RUNNER_TEMP/m.txt" || { echo "::error::missing $abi in merged APK"; exit 1; }
           done
       # Phones refuse unsigned APKs. Sign with the repository's own key when the secrets exist
       # (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS) so updates install
