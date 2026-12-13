@@ -180,14 +180,11 @@ jobs:
   android-build:
     name: Android build (${{ matrix.arch }})
     runs-on: ubuntu-latest
-    # 32-bit ARM is a bonus for very old phones; it must not block the main app.
-    continue-on-error: ${{ matrix.optional == true }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - { arch: arm64, target: aarch64-linux-android }
-          - { arch: armv7, target: armv7-linux-androideabi, optional: true }
           - { arch: x86_64, target: x86_64-linux-android }
     defaults:
       run:
@@ -196,7 +193,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+          targets: aarch64-linux-android,x86_64-linux-android
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-java@v4
         with:
@@ -271,7 +268,7 @@ jobs:
           # Start from the arm64 build and add the other native libraries without re-compressing anything else.
           cp raw/arm64.apk merged.apk
           zip -q -d merged.apk 'META-INF/*' || true
-          for a in armv7 x86_64; do
+          for a in x86_64; do
             if [ ! -f "raw/$a.apk" ]; then echo "::warning::no $a build - skipped"; continue; fi
             rm -rf "x-$a" && mkdir "x-$a" && unzip -q "raw/$a.apk" 'lib/*' -d "x-$a"
             (cd "x-$a" && zip -q -0 -r -X "$GITHUB_WORKSPACE/merged.apk" lib)
