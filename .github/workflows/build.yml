@@ -158,7 +158,15 @@ jobs:
       - name: Build installer (.deb/.AppImage, .msi/.exe, .app/.dmg)
         continue-on-error: true # the standalone binary above is still published if packaging fails
         working-directory: crates/biodata-app
-        run: dx bundle --desktop --release
+        run: |
+          set +e
+          dx bundle --desktop --release 2>&1 | tee "$RUNNER_TEMP/bundle.log"
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" != 0 ]; then
+            grep -iE "error|fail|warn" "$RUNNER_TEMP/bundle.log" | awk 'NR<=12' | while IFS= read -r l; do echo "::warning::bundle: ${l:0:300}"; done
+          fi
+          find "$GITHUB_WORKSPACE/target/dx" -maxdepth 6 \( -name '*.app' -o -name '*.dmg' -o -name '*.msi' -o -name '*.deb' -o -name '*.AppImage' -o -name '*setup.exe' \) 2>/dev/null | awk 'NR<=8' | while IFS= read -r l; do echo "::notice::bundle output: $l"; done
+          exit 0
       - name: Stage installers
         run: |
           shopt -s nullglob
