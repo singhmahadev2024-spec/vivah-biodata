@@ -66,6 +66,8 @@ fn App() -> Element {
         }
         st.reset_history();
         st.loaded.set(true);
+        platform::lock_zoom();
+        st.load_update_settings().await;
         if platform::analytics_url().is_some() {
             st.consent.set(platform::get_consent().await);
             st.track("app_open", serde_json::json!({}));
@@ -91,7 +93,6 @@ fn App() -> Element {
             document::Link { rel: "apple-touch-icon", href: "icon-192.png" }
             document::Meta { name: "theme-color", content: "#7a1f1f" }
         }
-        document::Meta { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" }
         div { class: "app",
             TopBar {}
             views::mobile::AppBar {}
@@ -107,6 +108,7 @@ fn App() -> Element {
                 Dialog::Templates => rsx! { Gallery {} },
                 Dialog::Save => rsx! { dialogs::SaveDialog {} },
                 Dialog::Library => rsx! { dialogs::LibraryDialog {} },
+                Dialog::Updates => rsx! { dialogs::UpdatesDialog {} },
                 Dialog::ArtBrowser(top) => rsx! { dialogs::ArtBrowserDialog { top } },
             }
         }

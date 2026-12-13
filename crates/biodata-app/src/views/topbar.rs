@@ -90,6 +90,7 @@ pub fn TopBar() -> Element {
                 onclick: move |_| st.print_now(),
                 "🖨 Print"
             }
+            button { class: "btn", title: "Check for updates", onclick: move |_| st.dialog.set(Dialog::Updates), "⟳ Updates" }
             button { class: "btn", onclick: move |_| st.dialog.set(Dialog::Library), "{t.library}" }
             button { class: "btn", onclick: move |_| st.dialog.set(Dialog::Templates), "{t.templates}" }
             button { class: "btn primary", onclick: move |_| st.dialog.set(Dialog::Save), "{t.save_share}" }

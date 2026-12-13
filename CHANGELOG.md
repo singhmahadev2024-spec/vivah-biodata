@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- **Updates** (menu → Updates, desktop top bar → Updates): checks the latest GitHub release. Android downloads the new APK in the background (optional automatic daily check, Wi-Fi-only switch) and opens Android's installer; desktop opens the right installer download; the website offers "reload to get the newest version". The app also checks by itself at most twice a day.
+- **Android Print / Save / PDF fixed**: the release build's code shrinker (R8) was removing the native bridge methods, so those buttons did nothing. Keep-rules added, and CI now fails the build if the bridge, app name, install permission or CPU libraries are missing.
+- The Android shell uses plain text labels (no icon glyphs). Pinch-zooming no longer scales the app bar, side menu and bottom bar; use the zoom buttons in Preview.
+- Android app name is now "Vivah Biodata" (custom manifest).
+
 ## 0.4.0
 
 - Android-style app shell on phones: top app bar, navigation drawer (side menu) with icons, bottom navigation (Edit / Preview / Templates / Save), larger edit fields and spacing, safe-area aware.

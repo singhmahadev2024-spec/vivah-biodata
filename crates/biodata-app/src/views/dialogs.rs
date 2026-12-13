@@ -306,3 +306,93 @@ pub fn ArtBrowserDialog(top: bool) -> Element {
         }
     }
 }
+
+#[component]
+pub fn UpdatesDialog() -> Element {
+    let mut st = use_context::<AppState>();
+    let target = platform::update_target();
+    use_hook(|| {
+        if st.latest.peek().is_none() {
+            st.check_updates(false);
+        }
+    });
+    let latest = st.latest.read().clone();
+    let newer = latest.as_ref().map(|r| biodata_core::update::is_newer(&r.tag, platform::VERSION)).unwrap_or(false);
+    let dl = st.upd_dl.read().clone();
+    let pct = dl.trim_start_matches("downloading:").to_string();
+    let busy = *st.upd_busy.read();
+    let msg = st.upd_msg.read().clone();
+    let notes: String = latest.as_ref().map(|r| r.notes.chars().take(700).collect()).unwrap_or_default();
+    let (url, name, page) = latest
+        .as_ref()
+        .map(|r| (r.asset_url.clone(), r.asset_name.clone().unwrap_or_default(), r.page.clone()))
+        .unwrap_or_default();
+
+    rsx! {
+        Modal { title: "Updates", wide: false,
+            div { class: "upd",
+                p { class: "updver", "Installed version: ", b { "{platform::VERSION}" }, " · {target}" }
+                if busy { p { "Checking…" } } else if !msg.is_empty() { p { "{msg}" } }
+                if newer && !notes.is_empty() {
+                    details { summary { "What's new" } pre { class: "notes", "{notes}" } }
+                }
+
+                if newer {
+                    match target {
+                        "android" => rsx! {
+                            if dl.starts_with("downloading") {
+                                p { class: "sub", "Downloading… {pct}%" }
+                            } else if dl == "ready" {
+                                button { class: "btn primary wide", onclick: move |_| {
+                                    spawn(async move {
+                                        match platform::android_call("installUpdate", "[]").await.as_deref() {
+                                            Some("ok") => {}
+                                            Some("needs_permission") => st.upd_msg.set("Android needs your OK first: on the screen that opened, allow \"Install unknown apps\" for Vivah Biodata, come back and tap Install again.".into()),
+                                            other => st.upd_msg.set(format!("Couldn't open the installer ({}).", other.unwrap_or("unavailable"))),
+                                        }
+                                    });
+                                }, "Install update" }
+                            } else if let Some(u) = url.clone() {
+                                button { class: "btn primary wide", onclick: move |_| st.start_download(u.clone()),
+                                    if dl == "failed" { "Try the download again" } else { "Download update" } }
+                            }
+                        },
+                        "web" => rsx! {
+                            button { class: "btn primary wide", onclick: move |_| { spawn(async move { platform::reload_fresh().await; }); }, "Reload to get the newest version" }
+                        },
+                        _ => rsx! {
+                            if let Some(u) = url.clone() {
+                                button { class: "btn primary wide", onclick: move |_| {
+                                    let u = u.clone();
+                                    spawn(async move { if !platform::open_url(u).await { st.upd_msg.set("Couldn't open the browser.".into()); } });
+                                }, "Download {name}" }
+                                p { class: "sub", "Run the downloaded file to update. Your saved biodatas are kept." }
+                            }
+                        },
+                    }
+                } else if target == "web" {
+                    button { class: "btn wide", onclick: move |_| { spawn(async move { platform::reload_fresh().await; }); }, "Reload the website (clear cached copy)" }
+                }
+
+                button { class: "btn wide", disabled: busy, onclick: move |_| st.check_updates(false), "Check for updates" }
+
+                if target == "android" {
+                    div { class: "updset",
+                        label { class: "consent-toggle",
+                            input { r#type: "checkbox", checked: *st.auto_update.read(), onchange: move |e| { st.auto_update.set(e.checked()); st.save_update_settings(); } }
+                            " Download updates automatically in the background"
+                        }
+                        label { class: "consent-toggle",
+                            input { r#type: "checkbox", checked: *st.wifi_only.read(), onchange: move |e| { st.wifi_only.set(e.checked()); st.save_update_settings(); } }
+                            " Only on Wi-Fi (saves mobile data)"
+                        }
+                        p { class: "sub", "Android always asks you to confirm an installation, so the last tap (Install) is yours. With automatic updates on, the app checks about once a day, even when it isn't open, and downloads the update ready for that tap." }
+                    }
+                }
+                if !page.is_empty() {
+                    button { class: "btn wide", onclick: move |_| { let p = page.clone(); spawn(async move { platform::open_url(p).await; }); }, "All releases & downloads" }
+                }
+            }
+        }
+    }
+}

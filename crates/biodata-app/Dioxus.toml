@@ -1,6 +1,7 @@
 [application]
 name = "Vivah Biodata"
 android_main_activity = "android/MainActivity.kt"
+android_manifest = "android/AndroidManifest.xml"
 
 [web.app]
 title = "Vivah – Matrimonial Biodata Maker"
@@ -12,13 +13,14 @@ watch_path = ["src"]
 [bundle]
 name = "Vivah Biodata"
 icon = ["assets/icon.png"]
-version = "0.4.0"
+version = "0.5.0"
 identifier = "com.vivahbiodata.app"
 publisher = "Vivah Biodata"
 short_description = "Create a traditional Indian matrimonial biodata"
 long_description = "Create, preview and print a professional traditional Indian matrimonial biodata in English or any Indian language."
 
 [android]
+proguard_rules = ["android/proguard-rules.pro"]
 min_sdk = 24
 target_sdk = 34
 compile_sdk = 34

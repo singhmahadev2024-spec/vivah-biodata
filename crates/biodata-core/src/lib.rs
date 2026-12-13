@@ -13,6 +13,7 @@ pub mod render;
 pub mod sample;
 pub mod suggestions;
 pub mod translit;
+pub mod update;
 pub mod validate;
 
 pub use date::Date;

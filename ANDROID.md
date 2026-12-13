@@ -35,3 +35,6 @@ clipboard, opening links and system printing. "PDF file" in *Save & share* build
 and saves it with no print dialog.
 
 Requirements: Android 7.0 (API 24) or newer.
+
+## Updating the app
+Menu → **Updates** → *Check for updates*. If a newer release exists, tap *Download update* (it downloads in the background) and then *Install update*. Turn on *Download updates automatically in the background* to let the app check about once a day, even when closed, and have the update ready. Android always shows its own confirmation before installing, so the final tap is yours (apps cannot silently install themselves). The first time, Android asks you to allow "Install unknown apps" for Vivah Biodata. Updates only install over an app signed with the same key (see above).

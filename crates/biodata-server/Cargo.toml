@@ -1,6 +1,6 @@
 [package]
 name = "biodata-server"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
 description = "Activity collector and admin panel for Vivah Biodata Maker (7-day automatic data retention)"
 license = "MIT OR GPL-3.0-only"

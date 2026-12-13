@@ -307,6 +307,10 @@ try {
 }
 
 pub async fn open_url(url: String) -> bool {
+    #[cfg(feature = "desktop")]
+    if open::that(url.as_str()).is_ok() {
+        return true;
+    }
     flag(
         r#"var u = await dioxus.recv(); var N = window.AndroidNative;
 try { if (N && N.openUrl) { dioxus.send(N.openUrl(u) ? "ok" : "no"); return; }
@@ -439,4 +443,106 @@ try {{
         version = env!("CARGO_PKG_VERSION"),
     );
     let _ = document::eval(&js);
+}
+
+// ───────────────────────── updates ─────────────────────────
+
+pub const REPO: &str = "singhmahadev2024-spec/vivah-biodata";
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Which download belongs to this build: android / windows / macos / linux / web.
+pub fn update_target() -> &'static str {
+    if cfg!(target_os = "android") || cfg!(feature = "mobile") {
+        "android"
+    } else if cfg!(feature = "desktop") {
+        if cfg!(target_os = "windows") {
+            "windows"
+        } else if cfg!(target_os = "macos") {
+            "macos"
+        } else {
+            "linux"
+        }
+    } else {
+        "web"
+    }
+}
+
+async fn text(js: &str, payload: Vec<String>) -> Option<String> {
+    let mut ev = document::eval(js);
+    for p in payload {
+        let _ = ev.send(p);
+    }
+    ev.recv::<String>().await.ok()
+}
+
+/// JSON of the latest GitHub release, or None when offline / rate limited.
+pub async fn fetch_latest_release() -> Option<String> {
+    let js = format!(
+        r#"
+try {{
+  var r = await fetch("https://api.github.com/repos/{REPO}/releases/latest", {{ headers: {{ "Accept": "application/vnd.github+json" }}, cache: "no-store" }});
+  dioxus.send(r.ok ? await r.text() : "");
+}} catch (e) {{ dioxus.send(""); }}
+"#
+    );
+    text(&js, vec![]).await.filter(|s| !s.is_empty())
+}
+
+/// Calls a method of the Android bridge (`window.AndroidNative`); None when not on Android.
+pub async fn android_call(method: &str, args_json: &str) -> Option<String> {
+    text(
+        r#"
+var m = await dioxus.recv(); var a = JSON.parse(await dioxus.recv());
+var N = window.AndroidNative;
+try { dioxus.send(N && N[m] ? String(N[m].apply(N, a)) : ""); } catch (e) { dioxus.send("error:" + e); }
+"#,
+        vec![method.to_string(), args_json.to_string()],
+    )
+    .await
+    .filter(|s| !s.is_empty())
+}
+
+pub async fn ls_get(key: &str) -> Option<String> {
+    text(
+        r#"var k = await dioxus.recv(); try { dioxus.send(localStorage.getItem(k) || ""); } catch (e) { dioxus.send(""); }"#,
+        vec![key.to_string()],
+    )
+    .await
+    .filter(|s| !s.is_empty())
+}
+
+pub fn ls_set(key: &str, value: &str) {
+    let ev = document::eval(r#"var k = await dioxus.recv(); var v = await dioxus.recv(); try { localStorage.setItem(k, v); } catch (e) {}"#);
+    let _ = ev.send(key.to_string());
+    let _ = ev.send(value.to_string());
+}
+
+/// Website: drop cached files and reload so the newest published version loads.
+pub async fn reload_fresh() {
+    let _ = document::eval(
+        r#"(async function () {
+  try { if (window.caches) { var ks = await caches.keys(); for (var k of ks) await caches.delete(k); } } catch (e) {}
+  try { var rs = await navigator.serviceWorker.getRegistrations(); for (var r of rs) await r.unregister(); } catch (e) {}
+  location.reload();
+})();"#,
+    );
+}
+
+/// Pinch-zooming the page used to scale the app bar, drawer and bottom bar along with the biodata.
+/// The shell stays fixed; the preview has its own zoom buttons.
+pub fn lock_zoom() {
+    let _ = document::eval(
+        r#"
+var c = "width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover";
+var ms = document.querySelectorAll('meta[name="viewport"]');
+if (ms.length === 0) { var m = document.createElement("meta"); m.name = "viewport"; m.content = c; document.head.appendChild(m); }
+else { ms.forEach(function (m) { m.setAttribute("content", c); }); }
+document.documentElement.style.touchAction = "pan-x pan-y";
+"#,
+    );
+}
+
+/// Milliseconds since 1970 (browser clock).
+pub async fn now_ms() -> i64 {
+    text("dioxus.send(String(Date.now()));", vec![]).await.and_then(|v| v.parse().ok()).unwrap_or(0)
 }
