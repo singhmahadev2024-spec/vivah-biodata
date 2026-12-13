@@ -13,9 +13,10 @@ serde = { version = "1", features = ["derive"] }
 dirs = { version = "5", optional = true }
 base64 = { version = "0.22", optional = true }
 open = { version = "5", optional = true }
+png = { version = "0.17", optional = true }
 
 [features]
 default = ["web"]
 web = ["dioxus/web"]
-desktop = ["dioxus/desktop", "dep:dirs", "dep:base64", "dep:open"]
+desktop = ["dioxus/desktop", "dep:dirs", "dep:base64", "dep:open", "dep:png"]
 mobile = ["dioxus/mobile"]

@@ -224,10 +224,26 @@ jobs:
         if: failure()
         run: |
           grep -nE "error|Error|failed|panicked" "$RUNNER_TEMP/build.log" | head -25 | while IFS= read -r l; do echo "::error::${l:0:400}"; done || true
+      # dx only produces a *debug* APK (debuggable, Dioxus placeholder icon) unless a signing config is
+      # given, so we re-run Gradle's release build ourselves on the project dx generated: with our own
+      # launcher icon, not debuggable. (Shrinking is off: the web UI reaches the Kotlin bridge only
+      # from JavaScript, which R8 cannot see.)
+      - name: Release build with the app icon
+        run: |
+          set -e
+          GRADLEW=$(find target/dx -name gradlew | head -n1)
+          test -n "$GRADLEW" || { echo "::error::dx did not generate a Gradle project"; exit 1; }
+          ROOT=$(dirname "$GRADLEW")
+          RES="$ROOT/app/src/main/res"
+          sed -i 's/isMinifyEnabled = true/isMinifyEnabled = false/' "$ROOT/app/build.gradle.kts"
+          rm -f "$RES"/mipmap-*/ic_launcher.webp "$RES/drawable-v24/ic_launcher_foreground.xml"
+          cp -r crates/biodata-app/android/res/. "$RES/"
+          (cd "$ROOT" && chmod +x gradlew && ./gradlew --no-daemon assembleRelease bundleRelease)
+          find "$ROOT/app/build/outputs" -name '*.apk' -o -name '*.aab'
       - name: Stage raw packages
         run: |
           mkdir -p raw
-          APK=$(find target/dx -path '*outputs/apk/*' -name '*.apk' | head -n1)
+          APK=$(find target/dx -path '*outputs/apk/release/*' -name '*.apk' | head -n1)
           test -n "$APK"
           cp "$APK" "raw/${{ matrix.arch }}.apk"
           AAB=$(find target/dx -path '*outputs/bundle/release/*' -name '*.aab' | head -n1)
@@ -316,6 +332,8 @@ jobs:
           done
           BADGE=$("$BT/aapt2" dump badging "$OUT")
           grep -q "application-label:'Vivah Biodata'" <<< "$BADGE" || { echo "::error::app label is not 'Vivah Biodata'"; exit 1; }
+          if grep -q "application-debuggable" <<< "$BADGE"; then echo "::error::APK is still a debug build"; exit 1; fi
+          grep -q "application-icon-[0-9]*:'[^']*\.png'" <<< "$BADGE" || { echo "::error::our app icon (png) is not the launcher icon"; exit 1; }
           grep -q "REQUEST_INSTALL_PACKAGES" <<< "$BADGE" || { echo "::error::install permission missing"; exit 1; }
           for abi in arm64-v8a x86_64; do unzip -l "$OUT" > "$RUNNER_TEMP/list.txt"; grep -q "lib/$abi/" "$RUNNER_TEMP/list.txt" || { echo "::error::$abi missing"; exit 1; }; done
           echo "::notice::APK checks passed: bridge present, label, install permission, ABIs"

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- App icon: custom Ganesha launcher icon on Android (adaptive + legacy), favicon for the web app, window icon on desktop.
+- Menu, bottom-bar and drawer icons restored on phones.
+- Android APK is now a proper release build (not debuggable) with the app icon; CI checks this.
+
 ## 0.5.0
 
 - **Updates** (menu → Updates, desktop top bar → Updates): checks the latest GitHub release. Android downloads the new APK in the background (optional automatic daily check, Wi-Fi-only switch) and opens Android's installer; desktop opens the right installer download; the website offers "reload to get the newest version". The app also checks by itself at most twice a day.

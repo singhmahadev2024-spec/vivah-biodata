@@ -190,9 +190,8 @@ ul.lib li{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px so
   .tb:active{background:rgba(255,255,255,.18)}
   .tb:disabled{opacity:.35}
   .dh .tb{margin-left:auto}
-  .bottomnav button.on::before{display:none}
-  .bottomnav button.on{border-top:3px solid var(--maroon);background:#fbf3f3}
-  .bottomnav button{font-size:.82rem}
+  .bottomnav button.on::before{display:block}
+  .bottomnav button{font-size:.72rem}
 }
 .upd{display:flex;flex-direction:column;gap:10px}
 .upd .btn.wide{width:100%}

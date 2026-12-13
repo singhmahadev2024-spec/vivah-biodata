@@ -32,6 +32,29 @@ fn window_size() -> (f64, f64) {
         .unwrap_or((1280.0, 860.0))
 }
 
+/// The window / task-bar icon (the same Ganesha emblem as the app icon).
+#[cfg(feature = "desktop")]
+fn window_icon() -> Option<dioxus::desktop::tao::window::Icon> {
+    let mut reader = png::Decoder::new(std::io::Cursor::new(include_bytes!("../assets/icon.png").as_slice())).read_info().ok()?;
+    let mut buf = vec![0; reader.output_buffer_size()];
+    let info = reader.next_frame(&mut buf).ok()?;
+    let ch = match info.color_type {
+        png::ColorType::Rgba => 4,
+        png::ColorType::Rgb => 3,
+        _ => return None,
+    };
+    let step = (info.width / 256).max(1) as usize; // 1024 px -> 256 px, nearest neighbour
+    let (w, h) = (info.width as usize / step, info.height as usize / step);
+    let mut rgba = Vec::with_capacity(w * h * 4);
+    for y in 0..h {
+        for x in 0..w {
+            let i = (y * step * info.width as usize + x * step) * ch;
+            rgba.extend_from_slice(&[buf[i], buf[i + 1], buf[i + 2], if ch == 4 { buf[i + 3] } else { 255 }]);
+        }
+    }
+    dioxus::desktop::tao::window::Icon::from_rgba(rgba, w as u32, h as u32).ok()
+}
+
 fn main() {
     dioxus::LaunchBuilder::new()
         .with_cfg(desktop! {
@@ -41,6 +64,7 @@ fn main() {
                     dioxus::desktop::WindowBuilder::new()
                         .with_title("Vivah – Matrimonial Biodata Maker")
                         .with_inner_size({ let (w, h) = window_size(); dioxus::desktop::LogicalSize::new(w, h) })
+                        .with_window_icon(window_icon())
                         .with_min_inner_size(dioxus::desktop::LogicalSize::new(320.0, 480.0)),
                 )
         })
@@ -90,6 +114,7 @@ fn App() -> Element {
         if cfg!(feature = "web") {
             // Makes the website installable on phones ("Add to Home screen" / "Install app").
             document::Link { rel: "manifest", href: "manifest.webmanifest" }
+            document::Link { rel: "icon", r#type: "image/png", href: "icon-192.png" }
             document::Link { rel: "apple-touch-icon", href: "icon-192.png" }
             document::Meta { name: "theme-color", content: "#7a1f1f" }
         }
