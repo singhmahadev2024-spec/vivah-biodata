@@ -332,7 +332,7 @@ pub fn UpdatesDialog() -> Element {
         Modal { title: "Updates", wide: false,
             div { class: "upd",
                 p { class: "updver", "Installed version: ", b { "{platform::VERSION}" }, " · {target}" }
-                if busy { p { "Checking…" } } else if !msg.is_empty() { p { "{msg}" } }
+                if busy { p { "Checking…" } } else if !msg.is_empty() { p { "{msg}" } } else if latest.is_some() && !newer { p { "You're up to date." } }
                 if newer && !notes.is_empty() {
                     details { summary { "What's new" } pre { class: "notes", "{notes}" } }
                 }
