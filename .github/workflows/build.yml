@@ -30,7 +30,7 @@ jobs:
     name: Test core
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test -p biodata-core
@@ -39,12 +39,12 @@ jobs:
     name: Admin server
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test -p biodata-server
       - run: cargo build --release -p biodata-server
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: vivah-admin-server-linux
           path: target/release/biodata-server
@@ -56,7 +56,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -74,7 +74,7 @@ jobs:
           mkdir -p dist
           cp -r "$PUB" dist/vivah-biodata-web
           (cd dist && zip -qr vivah-biodata-web.zip vivah-biodata-web)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: web
           path: dist/vivah-biodata-web.zip
@@ -96,7 +96,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -134,7 +134,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Linux system packages
@@ -171,7 +171,7 @@ jobs:
             done
           fi
           ls -la dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: desktop-${{ matrix.name }}
           path: dist/*
@@ -193,12 +193,12 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
       - uses: Swatinem/rust-cache@v2
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -249,7 +249,7 @@ jobs:
           AAB=$(find target/dx -path '*outputs/bundle/release/*' -name '*.aab' | head -n1)
           if [ -n "$AAB" ]; then cp "$AAB" "raw/${{ matrix.arch }}.aab"; fi
           ls -la raw
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: android-raw-${{ matrix.arch }}
           path: raw/*
@@ -264,12 +264,12 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
         with:
           pattern: android-raw-*
           path: raw
@@ -351,12 +351,12 @@ jobs:
           mkdir -p play && { [ -f raw/arm64.aab ] && cp raw/arm64.aab play/Vivah-Biodata-PlayStore-arm64.aab || true; }
           ls -la dist play
       # The ONLY file a user needs: one APK that installs on every Android phone/tablet.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: Vivah-Biodata-Android-APK
           path: dist/Vivah-Biodata.apk
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: Play-Store-bundle-for-developers
           path: play/*
@@ -370,7 +370,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           path: artifacts
           merge-multiple: true
