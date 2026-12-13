@@ -2,6 +2,8 @@
 
 ## 0.4.0
 
+- One Ganesha design can now be applied to both the page top and the faint background (on by default); the 24 decorated designs are also listed for the background.
+- Android downloads are a single `Vivah-Biodata.apk`; intermediate per-architecture files are no longer published.
 - Separate **Preview** and **Print** buttons in the top bar.
 - Android builds now use one fixed sideload key, so new builds install over the previous one (uninstall pre-0.4.0 builds once). CI also prints the APK's package, SDK and native-code info.
 - Android: one universal `Vivah-Biodata.apk` (arm64 + armv7 + x86_64) instead of separate per-architecture files.

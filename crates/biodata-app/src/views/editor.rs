@@ -165,6 +165,10 @@ pub fn Editor() -> Element {
                 p { class: "hint", "{s.theme.label()}" }
             }
             div { class: "full",
+                label { class: "consent-toggle",
+                    input { r#type: "checkbox", checked: *st.art_both.read(), onchange: move |e| st.art_both.set(e.checked()) }
+                    " Use the same Ganesha design for the page top and the faint background"
+                }
                 p { class: "sub", "Ganesha image at the top" }
                 div { class: "artgrid",
                     for a in Art::ALL.into_iter().filter(|a| !a.is_decorated()) {
@@ -185,7 +189,13 @@ pub fn Editor() -> Element {
             div { class: "full",
                 p { class: "sub", "Faint Ganesha behind the text" }
                 div { class: "artgrid",
-                    for a in Art::ALL.into_iter().filter(|a| a.is_vector()) {
+                    for a in Art::ALL.into_iter().filter(|a| a.is_vector() && !a.is_decorated()) {
+                        ArtButton { key: "w-{a.label()}", art: a, on: s.watermark_art == a, top: false }
+                    }
+                }
+                p { class: "sub", "Decorated designs ({biodata_core::Decor::ALL.len() + 4} here, 100 more below)" }
+                div { class: "artgrid",
+                    for a in Art::ALL.into_iter().filter(|a| a.is_decorated()) {
                         ArtButton { key: "w-{a.label()}", art: a, on: s.watermark_art == a, top: false }
                     }
                 }
@@ -370,16 +380,13 @@ pub fn Editor() -> Element {
 /// One tile of the Ganesha artwork pickers (top-of-page emblem or faint watermark).
 #[component]
 fn ArtButton(art: Art, on: bool, top: bool) -> Element {
-    let mut st = use_context::<AppState>();
+    let st = use_context::<AppState>();
     rsx! {
         button {
             class: if on { "art on" } else { "art" },
             title: "{art.label()}",
             onclick: move |_| {
-                let mut b = st.bio.write();
-                if top { b.settings.emblem_art = art } else { b.settings.watermark_art = art }
-                drop(b);
-                st.track("art_changed", serde_json::json!({ "slot": if top { "emblem" } else { "background" }, "art": art.name() }));
+                st.pick_art(top, art);
             },
             if let Some(u) = art_preview_uri(art) {
                 img { src: "{u}", alt: "" }

@@ -43,6 +43,8 @@ pub struct AppState {
     pub zoom: Signal<u32>,
     pub library: Signal<Vec<LibraryEntry>>,
     pub confirm_clear: Signal<bool>,
+    /// When on, picking a Ganesha design sets both the page-top image and the faint background.
+    pub art_both: Signal<bool>,
     /// Usage-statistics choice: `None` = not asked yet.
     pub consent: Signal<Option<bool>>,
     history: Signal<Vec<Biodata>>,
@@ -65,6 +67,7 @@ impl AppState {
             zoom: use_signal(|| 0),
             library: use_signal(Vec::new),
             confirm_clear: use_signal(|| false),
+            art_both: use_signal(|| true),
             consent: use_signal(|| None),
             history: use_signal(Vec::new),
             future: use_signal(Vec::new),
@@ -74,6 +77,18 @@ impl AppState {
     }
 
     /// Record an anonymous usage event (no-op unless the build has a server and the user agreed).
+    /// Applies a Ganesha design to the page top or the faint background (or both when linked).
+    pub fn pick_art(mut self, top: bool, art: biodata_core::Art) {
+        let both = *self.art_both.peek();
+        {
+            let mut b = self.bio.write();
+            if top || both { b.settings.emblem_art = art; }
+            // The two bitmap paintings are not usable as a faint background, so they never go there.
+            if (!top || both) && art.is_vector() { b.settings.watermark_art = art; }
+        }
+        self.track("art_changed", serde_json::json!({ "slot": if both { "both" } else if top { "emblem" } else { "background" }, "art": art.name() }));
+    }
+
     pub fn track(self, name: &'static str, props: serde_json::Value) {
         if platform::analytics_url().is_none() || *self.consent.peek() != Some(true) {
             return;

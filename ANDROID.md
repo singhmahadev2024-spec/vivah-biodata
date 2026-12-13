@@ -5,10 +5,10 @@ The Android app is built by GitHub Actions (workflow **Build all platforms**) on
 ## Install on your phone (sideload)
 There is **one app for every phone**: `Vivah-Biodata.apk` contains 64-bit ARM, 32-bit ARM and x86_64 code, so the same file installs on any Android 7.0+ phone, tablet or emulator.
 1. Open the repository on GitHub → **Actions** → the latest green **Build all platforms** run (or the **Releases** page).
-2. Under **Artifacts** download **Vivah-Biodata-Android** and unzip it.
+2. Under **Artifacts** download **Vivah-Biodata-Android-APK** and unzip it.
 3. Copy `Vivah-Biodata.apk` to the phone, open it and allow "install unknown apps" when asked.
 
-`Vivah-Biodata-PlayStore-arm64.aab` in the same download is the Play Store bundle.
+The Play Store bundle (`.aab`) is a separate artifact for developers - ignore it for sideloading.
 
 ## If the install fails ("App not installed")
 Android refuses to install over an app signed with a different key. Builds before v0.4.0 used a random key each time, so **uninstall any older Vivah Biodata first**, then install the new APK. From now on every build uses the same key (`android/sideload.jks`, public), so later builds update in place. Also check the phone has free space and that the file downloaded completely (~30-60 MB).

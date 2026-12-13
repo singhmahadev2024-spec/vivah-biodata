@@ -293,11 +293,7 @@ pub fn ArtBrowserDialog(top: bool) -> Element {
                         class: if a == current { "art on" } else { "art" },
                         title: "{a.name()}",
                         onclick: move |_| {
-                            {
-                                let mut b = st.bio.write();
-                                if top { b.settings.emblem_art = a } else { b.settings.watermark_art = a }
-                            }
-                            st.track("art_changed", serde_json::json!({ "slot": if top { "emblem" } else { "background" }, "art": a.name() }));
+                            st.pick_art(top, a);
                             st.dialog.set(Dialog::None);
                         },
                         if let Some(u) = art_preview_uri(a) {

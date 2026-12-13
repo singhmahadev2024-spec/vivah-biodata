@@ -217,7 +217,13 @@ jobs:
         run: cargo binstall dioxus-cli --version "=0.7.10" --no-confirm --force || cargo install dioxus-cli --version "=0.7.10" --locked
       - name: Build Android package
         working-directory: crates/biodata-app
-        run: dx bundle --android --release --target ${{ matrix.target }}
+        run: |
+          set -o pipefail
+          dx bundle --android --release --target ${{ matrix.target }} 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Show build errors
+        if: failure()
+        run: |
+          grep -nE "error|Error|failed|panicked" "$RUNNER_TEMP/build.log" | head -25 | while IFS= read -r l; do echo "::error::${l:0:400}"; done || true
       - name: Stage raw packages
         run: |
           mkdir -p raw
@@ -302,13 +308,19 @@ jobs:
             --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --out "$OUT" "$RUNNER_TEMP/aligned.apk"
           "$BT/apksigner" verify --verbose "$OUT" | head -8
           "$BT/aapt2" dump badging "$OUT" | grep -E "^package|sdkVersion|targetSdk|native-code|launchable" || true
-          [ -f raw/arm64.aab ] && cp raw/arm64.aab dist/Vivah-Biodata-PlayStore-arm64.aab || true
-          ls -la dist
+          mkdir -p play && { [ -f raw/arm64.aab ] && cp raw/arm64.aab play/Vivah-Biodata-PlayStore-arm64.aab || true; }
+          ls -la dist play
+      # The ONLY file a user needs: one APK that installs on every Android phone/tablet.
       - uses: actions/upload-artifact@v4
         with:
-          name: Vivah-Biodata-Android
-          path: dist/*
+          name: Vivah-Biodata-Android-APK
+          path: dist/Vivah-Biodata.apk
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Play-Store-bundle-for-developers
+          path: play/*
+          if-no-files-found: ignore
 
   release:
     name: Publish GitHub Release
@@ -322,7 +334,10 @@ jobs:
         with:
           path: artifacts
           merge-multiple: true
-      - run: ls -la artifacts
+      - name: Keep only user-facing files (drop intermediate per-architecture Android files)
+        run: |
+          rm -f artifacts/arm64.apk artifacts/armv7.apk artifacts/x86_64.apk artifacts/arm64.aab artifacts/armv7.aab artifacts/x86_64.aab
+          ls -la artifacts
       - uses: softprops/action-gh-release@v2
         with:
           files: artifacts/*
