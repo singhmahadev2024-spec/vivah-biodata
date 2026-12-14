@@ -138,6 +138,73 @@ jobs:
         include:
           - { name: linux, os: ubuntu-22.04, bin: biodata-app, out: vivah-biodata-linux-x86_64 }
           - { name: windows, os: windows-latest, bin: biodata-app.exe, out: vivah-biodata-windows-x86_64.exe }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - name: Stamp release version
+        env:
+          RELEASE_VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || (github.event_name == 'workflow_dispatch' && inputs.publish_release && inputs.version) || '' }}
+        run: bash .github/stamp-version.sh "$RELEASE_VERSION"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Linux system packages
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev \
+            libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: Build standalone binary
+        env:
+          # Stripping is done here only: it must stay off for the wasm build.
+          CARGO_PROFILE_RELEASE_STRIP: "true"
+        run: cargo build -p biodata-app --release --no-default-features --features desktop
+      - name: Stage binary
+        run: |
+          mkdir -p dist
+          cp "target/release/${{ matrix.bin }}" "dist/${{ matrix.out }}"
+      - uses: cargo-bins/cargo-binstall@main
+      - name: Install Dioxus CLI
+        run: cargo binstall dioxus-cli --version "=0.7.10" --no-confirm --force || cargo install dioxus-cli --version "=0.7.10" --locked
+      - name: Build installer (.deb/.AppImage, .msi/.exe, .app/.dmg)
+        continue-on-error: true # the standalone binary above is still published if packaging fails
+        working-directory: crates/biodata-app
+        run: |
+          set +e
+          dx bundle --desktop --release 2>&1 | tee "$RUNNER_TEMP/bundle.log"
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" != 0 ]; then
+            grep -iE "error|fail|warn" "$RUNNER_TEMP/bundle.log" | awk 'NR<=12' | while IFS= read -r l; do echo "::warning::bundle: ${l:0:300}"; done
+          fi
+          find "$GITHUB_WORKSPACE/target/dx" -maxdepth 6 \( -name '*.app' -o -name '*.dmg' -o -name '*.msi' -o -name '*.deb' -o -name '*.AppImage' -o -name '*setup.exe' \) 2>/dev/null | awk 'NR<=8' | while IFS= read -r l; do echo "::notice::bundle output: $l"; done
+          exit 0
+      - name: Stage installers
+        run: |
+          shopt -s nullglob
+          for f in $(find target/dx -type f \( -name '*.deb' -o -name '*.AppImage' -o -name '*.rpm' -o -name '*.msi' -o -name '*setup.exe' -o -name '*.dmg' \)); do
+            cp "$f" dist/
+          done
+          if [ -d target/dx ]; then
+            for app in $(find target/dx -type d -name '*.app' | head -n1); do
+              (cd "$(dirname "$app")" && zip -qr "$GITHUB_WORKSPACE/dist/vivah-biodata-macos-app.zip" "$(basename "$app")")
+            done
+          fi
+          ls -la dist
+      - uses: actions/upload-artifact@v5
+        with:
+          name: desktop-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+
+  desktop-macos:
+    # Separate job: a slow macOS runner queue must never hold up the release of everything else.
+    name: Desktop (macos)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
           - { name: macos, os: macos-15, bin: biodata-app, out: vivah-biodata-macos-arm64 }
     defaults:
       run:
@@ -439,3 +506,21 @@ jobs:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', inputs.version) }}
           target_commitish: ${{ github.sha }}
           name: Vivah Biodata Maker ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', inputs.version) }}
+
+  release-macos:
+    name: Add macOS files to the release
+    needs: [release, desktop-macos]
+    if: always() && needs.release.result == 'success' && needs.desktop-macos.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: desktop-macos
+          path: mac
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', inputs.version) }}
+        run: gh release upload "$TAG" mac/* --clobber --repo "$GITHUB_REPOSITORY"
