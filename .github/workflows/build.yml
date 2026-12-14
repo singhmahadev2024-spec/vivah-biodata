@@ -123,7 +123,7 @@ jobs:
           cp "$PUB/index.html" "$PUB/404.html"
           echo "PUB=$PUB" >> "$GITHUB_ENV"
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: ${{ env.PUB }}
       - id: deploy
@@ -199,7 +199,7 @@ jobs:
 
   desktop-macos:
     # Separate job: a slow macOS runner queue must never hold up the release of everything else.
-    name: Desktop (macos)
+    name: Desktop (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
