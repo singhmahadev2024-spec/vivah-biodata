@@ -580,7 +580,51 @@ fn stations(pn: &[(P, P)], count: usize) -> Vec<(P, P)> {
     out
 }
 
+/// Twenty named colours for the coloured designs.
+const TINTS: [(&str, &str); 20] = [
+    ("Maroon", "#7a1f2e"), ("Saffron", "#e07a10"), ("Gold", "#b8860b"), ("Emerald", "#1f7a4d"),
+    ("Royal blue", "#1d4ea0"), ("Teal", "#0f766e"), ("Rose", "#be3a63"), ("Purple", "#6d3fa0"),
+    ("Copper", "#a8552a"), ("Navy", "#1e2f5c"), ("Olive", "#6b7a1f"), ("Crimson", "#b0182c"),
+    ("Magenta", "#a0207a"), ("Bronze", "#8a5a1a"), ("Forest", "#256b3a"), ("Indigo", "#3b3ba0"),
+    ("Peach", "#d9774f"), ("Slate", "#475569"), ("Plum", "#6b2150"), ("Sunset", "#d4581c"),
+];
+
+/// Number of colours in the Ganesha colour palette.
+pub const fn tint_count() -> usize {
+    TINTS.len()
+}
+
+/// `(name, hex)` of palette colour `i`.
+pub fn palette(i: u8) -> (&'static str, &'static str) {
+    TINTS[i as usize % TINTS.len()]
+}
+
+fn tint_index(i: u8) -> usize {
+    let i = (i % GEN_COUNT) as usize;
+    (i * 3 + i / 10) % TINTS.len()
+}
+
+/// Colour (hex) of coloured design `i` (0..100).
+pub fn tint_hex(i: u8) -> &'static str {
+    TINTS[tint_index(i)].1
+}
+
+/// Display name of coloured design `i`, e.g. "Emerald · Hexagon · Beaded".
+pub fn tint_label(i: u8) -> String {
+    let n = (i % GEN_COUNT) as usize;
+    format!("{} · {} · {}", TINTS[tint_index(i)].0, SHAPES[n / 10], TRIMS[n % 10])
+}
+
 pub fn build_gen(i: u8) -> Canvas {
+    build_variant(i, 0)
+}
+
+/// Same frames as `build_gen`, but with a different Ganesha inside.
+pub fn build_tint(i: u8) -> Canvas {
+    build_variant(i, 2)
+}
+
+fn build_variant(i: u8, shift: usize) -> Canvas {
     let i = (i % GEN_COUNT) as usize;
     let (shape, trim) = (i / 10, i % 10);
     let (outline, bx): (Vec<P>, (f32, f32, f32, f32)) = match shape {
@@ -595,7 +639,7 @@ pub fn build_gen(i: u8) -> Canvas {
         8 => (arch_outline(), (350.0, 410.0, 410.0, 440.0)),
         _ => (shield_outline(), (350.0, 340.0, 410.0, 440.0)),
     };
-    let base = [Motif::Solid, Motif::Line, Motif::Lotus, Motif::Turban, Motif::Seated][(shape + trim * 2) % 5];
+    let base = [Motif::Solid, Motif::Line, Motif::Lotus, Motif::Turban, Motif::Seated][(shape + trim * 2 + shift) % 5];
     let pn = with_normals(&outline);
     let mut g = String::from("<g>");
     // frame: thick band + hairline

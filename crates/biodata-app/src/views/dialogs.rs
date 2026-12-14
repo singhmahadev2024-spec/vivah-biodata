@@ -274,35 +274,49 @@ pub fn LibraryDialog() -> Element {
 /// All 100 generated decorated designs, for the page-top emblem or the faint background.
 #[component]
 pub fn ArtBrowserDialog(top: bool) -> Element {
-    let mut st = use_context::<AppState>();
+    let st = use_context::<AppState>();
     let current = {
         let b = st.bio.read();
         if top { b.settings.emblem_art } else { b.settings.watermark_art }
     };
     let title: &'static str = if top {
-        "100 decorated Ganesha designs – page top"
+        "200 decorated Ganesha designs – page top"
     } else {
-        "100 decorated Ganesha designs – background"
+        "200 decorated Ganesha designs – background"
     };
     rsx! {
         Modal { title, wide: true,
+            p { class: "sub", "100 designs in the page colours" }
             div { class: "artgrid big",
                 for a in Art::generated() {
-                    button {
-                        key: "{a.name()}",
-                        class: if a == current { "art on" } else { "art" },
-                        title: "{a.name()}",
-                        onclick: move |_| {
-                            st.pick_art(top, a);
-                            st.dialog.set(Dialog::None);
-                        },
-                        if let Some(u) = art_preview_uri(a) {
-                            img { src: "{u}", alt: "" }
-                        }
-                        span { "{a.name()}" }
-                    }
+                    ArtTile { key: "g-{a.name()}", art: a, top, current }
                 }
             }
+            p { class: "sub", "100 designs, each in its own colour (pick a colour swatch afterwards to change it)" }
+            div { class: "artgrid big",
+                for a in Art::tinted() {
+                    ArtTile { key: "t-{a.name()}", art: a, top, current }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn ArtTile(art: Art, top: bool, current: Art) -> Element {
+    let mut st = use_context::<AppState>();
+    rsx! {
+        button {
+            class: if art == current { "art on" } else { "art" },
+            title: "{art.name()}",
+            onclick: move |_| {
+                st.pick_art(top, art);
+                st.dialog.set(Dialog::None);
+            },
+            if let Some(u) = art_preview_uri(art) {
+                img { src: "{u}", alt: "" }
+            }
+            span { "{art.name()}" }
         }
     }
 }

@@ -505,12 +505,19 @@ pub enum Art {
     Decor(crate::ornaments::Decor),
     /// One of 100 generated decorated designs (0..100).
     Gen(u8),
+    /// One of 100 coloured decorated designs (0..100); carries its own colour.
+    Tint(u8),
 }
 
 impl Art {
     /// All 100 generated decorated designs.
     pub fn generated() -> impl Iterator<Item = Art> {
         (0..crate::ornaments::GEN_COUNT).map(Art::Gen)
+    }
+
+    /// All 100 coloured decorated designs.
+    pub fn tinted() -> impl Iterator<Item = Art> {
+        (0..crate::ornaments::GEN_COUNT).map(Art::Tint)
     }
 
     pub const ALL: [Art; 37] = [
@@ -573,19 +580,21 @@ impl Art {
             Art::Shrine => "Shrine frame",
             Art::Decor(d) => d.label(),
             Art::Gen(_) => "Decorated",
+            Art::Tint(_) => "Coloured",
         }
     }
     /// Display name; unlike `label` this distinguishes the 100 generated designs.
     pub fn name(self) -> String {
         match self {
             Art::Gen(i) => crate::ornaments::gen_label(i),
+            Art::Tint(i) => crate::ornaments::tint_label(i),
             a => a.label().to_string(),
         }
     }
     /// Only vector art can be used as a faint page watermark.
     /// Decorated (ornament + Ganesha) designs, as opposed to plain images.
     pub fn is_decorated(self) -> bool {
-        matches!(self, Art::Medallion | Art::Arch | Art::Petals | Art::Flanked | Art::Rays | Art::Mandala | Art::Halo | Art::Shrine | Art::Decor(_) | Art::Gen(_))
+        matches!(self, Art::Medallion | Art::Arch | Art::Petals | Art::Flanked | Art::Rays | Art::Mandala | Art::Halo | Art::Shrine | Art::Decor(_) | Art::Gen(_) | Art::Tint(_))
     }
     pub fn is_vector(self) -> bool {
         !matches!(self, Art::Painting | Art::Leaf)
@@ -753,6 +762,10 @@ pub struct Settings {
     pub watermark_art: Art,
     pub invocation: Invocation,
     pub custom_invocation: String,
+    /// Colour (index into [`crate::ornaments::tint_count`] palette) for the top Ganesha; `None` = design default.
+    pub emblem_tint: Option<u8>,
+    /// Colour for the faint background Ganesha; `None` = design default.
+    pub watermark_tint: Option<u8>,
 }
 
 impl Default for Settings {
@@ -769,6 +782,8 @@ impl Default for Settings {
             watermark_art: Art::Template,
             invocation: Invocation::Ganesha,
             custom_invocation: String::new(),
+            emblem_tint: None,
+            watermark_tint: None,
         }
     }
 }
@@ -824,6 +839,76 @@ pub struct Education {
     pub designation: String,
     pub income: String,
     pub work_location: String,
+    /// Further qualifications (up to [`MAX_ROWS`] - 1 more).
+    pub more: Vec<EduEntry>,
+}
+
+/// Rows that can be added in each list (siblings, children, extra fields, qualifications).
+pub const MAX_ROWS: usize = 6;
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct EduEntry {
+    pub course: String,
+    pub details: String,
+}
+
+/// A brother or sister, with the spouse.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Sibling {
+    pub name: String,
+    pub occupation: String,
+    /// Wife (of a brother) or husband (of a sister).
+    pub spouse: String,
+    pub spouse_occupation: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Child {
+    pub name: String,
+    /// Age, gender, or living with whom.
+    pub details: String,
+}
+
+/// Extra, relabellable rows added to individual sections (up to [`MAX_ROWS`] each).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SectionExtras {
+    pub personal: Vec<ExtraField>,
+    pub about: Vec<ExtraField>,
+    pub horoscope: Vec<ExtraField>,
+    pub education: Vec<ExtraField>,
+    pub family: Vec<ExtraField>,
+    pub expectations: Vec<ExtraField>,
+    pub contact: Vec<ExtraField>,
+}
+
+impl SectionExtras {
+    pub const NAMES: [&'static str; 7] = ["Personal details", "About me", "Horoscope", "Education & profession", "Family details", "Partner expectations", "Contact details"];
+    pub fn get(&self, i: usize) -> &Vec<ExtraField> {
+        match i {
+            0 => &self.personal,
+            1 => &self.about,
+            2 => &self.horoscope,
+            3 => &self.education,
+            4 => &self.family,
+            5 => &self.expectations,
+            _ => &self.contact,
+        }
+    }
+    pub fn get_mut(&mut self, i: usize) -> &mut Vec<ExtraField> {
+        match i {
+            0 => &mut self.personal,
+            1 => &mut self.about,
+            2 => &mut self.horoscope,
+            3 => &mut self.education,
+            4 => &mut self.family,
+            5 => &mut self.expectations,
+            _ => &mut self.contact,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -842,6 +927,12 @@ pub struct Family {
     pub maternal_uncle: String,
     pub about_family: String,
     pub relatives: String,
+    /// Brothers, each with wife and occupations (up to [`MAX_ROWS`]).
+    pub brother_list: Vec<Sibling>,
+    /// Sisters, each with husband and occupations (up to [`MAX_ROWS`]).
+    pub sister_list: Vec<Sibling>,
+    /// The candidate's own children (up to [`MAX_ROWS`]).
+    pub children: Vec<Child>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -881,6 +972,7 @@ pub struct Biodata {
     pub contact: Contact,
     pub about: About,
     pub extra: Vec<ExtraField>,
+    pub section_extra: SectionExtras,
 }
 
 impl Biodata {

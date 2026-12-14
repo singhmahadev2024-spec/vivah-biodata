@@ -30,8 +30,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .card .body{padding:4px 14px 14px;display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
 .card .body .full{grid-column:1/-1}
 
-label.f{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--muted);min-width:0}
-label.f input,label.f select,label.f textarea{padding:9px 10px;border:1px solid #d6cbb8;border-radius:8px;background:#fff;font-size:.95rem;color:var(--ink);width:100%;min-height:40px}
+label.f,div.f{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--muted);min-width:0}
+label.f input,label.f select,label.f textarea,div.f select{padding:9px 10px;border:1px solid #d6cbb8;border-radius:8px;background:#fff;font-size:.95rem;color:var(--ink);width:100%;min-height:40px}
 label.f textarea{resize:vertical}
 label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:var(--gold)}
 
@@ -73,7 +73,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
 .meter span{position:relative;display:block;text-align:center;line-height:26px;color:#3a2a00;font-weight:600}
 label.check{display:flex;gap:8px;align-items:flex-start;font-size:.9rem;color:var(--ink);cursor:pointer}
 label.check input{margin-top:3px;width:18px;height:18px;accent-color:var(--maroon)}
-label.f span em{font-style:normal;color:var(--maroon);opacity:.8}
+label.f span em,div.f span em{font-style:normal;color:var(--maroon);opacity:.8}
 .btn.dark.full{text-align:left;width:100%}
 .zoombar{display:flex;gap:6px;justify-content:center;align-items:center;margin:0 auto 10px;font-size:.85rem}
 .zoombar button{border:1px solid #b8ab92;background:#fff;border-radius:8px;min-width:36px;min-height:32px;cursor:pointer}
@@ -177,8 +177,8 @@ ul.lib li{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px so
   .card{border-radius:14px;margin-bottom:14px}
   .card>summary{min-height:52px;font-size:1rem}
   .card .body{padding:6px 14px 16px;gap:14px}
-  label.f{font-size:.85rem;gap:6px}
-  label.f input,label.f select,label.f textarea{min-height:48px;font-size:16px;padding:11px 12px;border-radius:10px}
+  label.f,div.f{font-size:.85rem;gap:6px}
+  label.f input,label.f select,label.f textarea,div.f select{min-height:48px;font-size:16px;padding:11px 12px;border-radius:10px}
   label.f textarea{min-height:96px}
   .btn{min-height:44px}
   .artgrid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
@@ -198,3 +198,13 @@ ul.lib li{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px so
 .upd .notes{white-space:pre-wrap;max-height:180px;overflow:auto;font-size:.8rem;background:#f6efe0;padding:8px;border-radius:8px}
 .updset{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
 .updver{margin:0}
+
+.picks{display:flex;gap:6px}
+.picks select{flex:1;min-width:0}
+.sub-card{grid-column:1/-1;border:1px solid #e4d9c3;border-radius:10px;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#fffdf8}
+.sub-card h4{grid-column:1/-1;margin:0;font-size:.85rem;color:var(--maroon);display:flex;justify-content:space-between;align-items:center}
+@media (max-width:560px){.sub-card{grid-template-columns:1fr}}
+.tintrow{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.tintrow button{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #c9bca3;cursor:pointer}
+.tintrow button.on{box-shadow:0 0 0 3px var(--gold)}
+.tintrow button.auto{background:conic-gradient(#e07a10,#1f7a4d,#1d4ea0,#be3a63,#e07a10);}

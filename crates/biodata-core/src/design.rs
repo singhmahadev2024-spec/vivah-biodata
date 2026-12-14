@@ -859,6 +859,7 @@ fn art_motif(a: Art) -> Option<Motif> {
         Art::Shrine => Some(Motif::Shrine),
         Art::Decor(x) => Some(Motif::Decor(x)),
         Art::Gen(i) => Some(Motif::Gen(i)),
+        Art::Tint(i) => Some(Motif::GenTint(i)),
     }
 }
 
@@ -881,10 +882,15 @@ pub fn resolve(s: &Settings) -> Design {
                     Motif::Medallion | Motif::Petals | Motif::Rays | Motif::Mandala | Motif::Halo => 27.0,
                     Motif::Shrine => 30.0,
                     Motif::Decor(x) => x.height(),
-                    Motif::Gen(i) => crate::ornaments::gen_height(i),
+                    Motif::Gen(i) | Motif::GenTint(i) => crate::ornaments::gen_height(i),
                     _ => 24.0,
                 };
-                d.emblem = Some((m, ink, h));
+                let col = match (s.emblem_tint, a) {
+                    (Some(t), _) => crate::ornaments::palette(t).1,
+                    (None, Art::Tint(i)) => crate::ornaments::tint_hex(i),
+                    _ => ink,
+                };
+                d.emblem = Some((m, col, h));
             }
         }
     }
@@ -893,7 +899,12 @@ pub fn resolve(s: &Settings) -> Design {
         Art::None => d.watermark = None,
         a if a.is_vector() => {
             if let Some(m) = art_motif(a) {
-                d.watermark = Some((m, if dark { d.title } else { d.accent }, 0.09, 135.0));
+                let col = match (s.watermark_tint, a) {
+                    (Some(t), _) => crate::ornaments::palette(t).1,
+                    (None, Art::Tint(i)) => crate::ornaments::tint_hex(i),
+                    _ => if dark { d.title } else { d.accent },
+                };
+                d.watermark = Some((m, col, 0.09, 135.0));
             }
         }
         _ => {}
@@ -903,5 +914,6 @@ pub fn resolve(s: &Settings) -> Design {
 
 /// Preview image (data URI) of a Ganesha artwork, tinted for a light page.
 pub fn art_preview_uri(a: Art) -> Option<String> {
-    art_motif(a).map(|m| assets::emblem_uri(m, "#7a1f2e"))
+    let col = if let Art::Tint(i) = a { crate::ornaments::tint_hex(i) } else { "#7a1f2e" };
+    art_motif(a).map(|m| assets::emblem_uri(m, col))
 }

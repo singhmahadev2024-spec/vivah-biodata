@@ -42,6 +42,8 @@ pub enum Motif {
     Decor(crate::ornaments::Decor),
     /// One of 100 generated decorated designs (vector), index 0..100.
     Gen(u8),
+    /// One of 100 coloured decorated designs (vector), index 0..100.
+    GenTint(u8),
 }
 
 const SOLID: &str = include_str!("../../../assets/motifs/m1.svg");
@@ -64,7 +66,7 @@ fn vector_src(m: Motif) -> Option<&'static str> {
         Motif::Banner => Some(BANNER),
         Motif::Garland => Some(GARLAND),
         Motif::Painting | Motif::Leaf => None,
-        Motif::Medallion | Motif::Arch | Motif::Petals | Motif::Flanked | Motif::Rays | Motif::Mandala | Motif::Halo | Motif::Shrine | Motif::Decor(_) | Motif::Gen(_) => None,
+        Motif::Medallion | Motif::Arch | Motif::Petals | Motif::Flanked | Motif::Rays | Motif::Mandala | Motif::Halo | Motif::Shrine | Motif::Decor(_) | Motif::Gen(_) | Motif::GenTint(_) => None,
     }
 }
 
@@ -209,6 +211,7 @@ fn composite(m: Motif) -> Option<(f32, f32, String)> {
         }
         Motif::Decor(d) => Some(crate::ornaments::build(d)),
         Motif::Gen(i) => Some(crate::ornaments::build_gen(i)),
+        Motif::GenTint(i) => Some(crate::ornaments::build_tint(i)),
         _ => None,
     }
 }

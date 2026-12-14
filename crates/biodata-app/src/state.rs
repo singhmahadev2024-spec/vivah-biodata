@@ -216,6 +216,17 @@ impl AppState {
         self.track("art_changed", serde_json::json!({ "slot": if both { "both" } else if top { "emblem" } else { "background" }, "art": art.name() }));
     }
 
+    /// Set the colour of the top Ganesha or the faint background one (both when "same design" is ticked).
+    pub fn set_tint(mut self, top: bool, tint: Option<u8>) {
+        let both = *self.art_both.peek();
+        {
+            let mut b = self.bio.write();
+            if top || both { b.settings.emblem_tint = tint; }
+            if !top || both { b.settings.watermark_tint = tint; }
+        }
+        self.track("art_colour_changed", serde_json::json!({ "slot": if top { "emblem" } else { "background" } }));
+    }
+
     pub fn track(self, name: &'static str, props: serde_json::Value) {
         if platform::analytics_url().is_none() || *self.consent.peek() != Some(true) {
             return;

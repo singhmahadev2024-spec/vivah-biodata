@@ -47,6 +47,7 @@ pub fn sample() -> Biodata {
         designation: "Senior Engineer".into(),
         income: "₹ 18 Lakh".into(),
         work_location: "Noida".into(),
+        more: Vec::new(),
     };
     b.family = Family {
         father_name: "Shri Rakesh Verma".into(),
@@ -62,6 +63,9 @@ pub fn sample() -> Biodata {
         maternal_uncle: "Shri Anil Saxena, Kanpur".into(),
         about_family: "A close-knit, well-educated family settled in Lucknow.".into(),
         relatives: "Saxena (Kanpur), Srivastava (Delhi), Mathur (Jaipur)".into(),
+        brother_list: vec![Sibling { name: "Aman Verma".into(), occupation: "Student".into(), ..Default::default() }],
+        sister_list: Vec::new(),
+        children: Vec::new(),
     };
     b.contact = Contact {
         contact_person: "Rakesh Verma (Father)".into(),

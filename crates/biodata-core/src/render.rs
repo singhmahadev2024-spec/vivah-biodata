@@ -9,7 +9,7 @@ use crate::date::Date;
 use crate::assets;
 use crate::design::{page_tile, resolve, Design};
 use crate::labels::{labels, Labels};
-use crate::model::{Biodata, Gender, Invocation, Script};
+use crate::model::{Biodata, ExtraField, Gender, Invocation, Script, Sibling, MAX_ROWS};
 
 /// Escape text for safe inclusion in HTML text and attribute values.
 pub fn escape_html(s: &str) -> String {
@@ -217,6 +217,34 @@ fn dob_text(dob: &str, today: Option<&Date>, l: &Labels) -> String {
     }
 }
 
+fn add_extras(r: &mut Rows, xs: &[ExtraField]) {
+    for x in xs.iter().take(MAX_ROWS) {
+        r.add(&x.label, &x.value);
+    }
+}
+
+fn join_nonempty(parts: &[&str], sep: &str) -> String {
+    parts.iter().map(|p| p.trim()).filter(|p| !p.is_empty()).collect::<Vec<_>>().join(sep)
+}
+
+/// "Brother(s)" -> "Brother"
+fn singular(s: &str) -> &str {
+    s.trim_end_matches(')').trim_end_matches('s').trim_end_matches('(').trim()
+}
+
+fn add_siblings(r: &mut Rows, list: &[Sibling], word: &str, spouse_word: &str) {
+    for (i, x) in list.iter().take(MAX_ROWS).enumerate() {
+        let own = join_nonempty(&[&x.name, &if x.occupation.trim().is_empty() { String::new() } else { format!("({})", x.occupation.trim()) }], " ");
+        let sp = if x.spouse.trim().is_empty() {
+            String::new()
+        } else {
+            let o = x.spouse_occupation.trim();
+            format!("{spouse_word}: {}{}", x.spouse.trim(), if o.is_empty() { String::new() } else { format!(" ({o})") })
+        };
+        r.add(&format!("{word} {}", i + 1), &join_nonempty(&[&own, &sp], "; "));
+    }
+}
+
 /// One printed section: heading plus one `(label, value)` pair per line, or free text.
 pub enum Block {
     Lines(String, Vec<(String, String)>),
@@ -254,11 +282,15 @@ pub fn sections(b: &Biodata, today: Option<&Date>) -> Vec<Block> {
     r.add(l.mother_tongue, &p.mother_tongue);
     r.add(l.diet, &p.diet);
     r.add(l.physical_status, &p.physical_status);
+    add_extras(&mut r, &b.section_extra.personal);
     push(&mut v, l.personal_details, r);
 
     if !b.about.about_me.trim().is_empty() {
         v.push(Block::Text(l.about_me.into(), b.about.about_me.trim().into()));
     }
+    let mut r = Rows::default();
+    add_extras(&mut r, &b.section_extra.about);
+    push(&mut v, l.about_me, r);
 
     let h = &b.horoscope;
     let mut r = Rows::default();
@@ -271,17 +303,23 @@ pub fn sections(b: &Biodata, today: Option<&Date>) -> Vec<Block> {
     r.add(l.varna, &h.varna);
     r.add(l.kuldevta, &h.kuldevta);
     r.add(l.devak, &h.devak);
+    add_extras(&mut r, &b.section_extra.horoscope);
     push(&mut v, l.horoscope_details, r);
 
     let e = &b.education;
     let mut r = Rows::default();
     r.add(l.qualification, &e.qualification);
     r.add(l.education_details, &e.details);
+    for (i, x) in e.more.iter().take(MAX_ROWS).enumerate() {
+        let v = join_nonempty(&[&x.course, &x.details], " – ");
+        r.add(&format!("{} {}", l.qualification, i + 2), &v);
+    }
     r.add(l.occupation, &e.occupation);
     r.add(l.company, &e.company);
     r.add(l.designation, &e.designation);
     r.add(l.income, &e.income);
     r.add(l.work_location, &e.work_location);
+    add_extras(&mut r, &b.section_extra.education);
     push(&mut v, l.education_career, r);
 
     let f = &b.family;
@@ -292,6 +330,8 @@ pub fn sections(b: &Biodata, today: Option<&Date>) -> Vec<Block> {
     r.add(l.mother_occupation, &f.mother_occupation);
     r.add(l.brothers, &f.brothers);
     r.add(l.sisters, &f.sisters);
+    add_siblings(&mut r, &f.brother_list, singular(l.brothers), "Wife");
+    add_siblings(&mut r, &f.sister_list, singular(l.sisters), "Husband");
     r.add(l.family_type, &f.family_type);
     r.add(l.family_values, &f.family_values);
     r.add(l.family_status, &f.family_status);
@@ -299,11 +339,18 @@ pub fn sections(b: &Biodata, today: Option<&Date>) -> Vec<Block> {
     r.add(l.maternal_uncle, &f.maternal_uncle);
     r.add(l.relatives, &f.relatives);
     r.add(l.about_family, &f.about_family);
+    for (i, c) in f.children.iter().take(MAX_ROWS).enumerate() {
+        r.add(&format!("Child {}", i + 1), &join_nonempty(&[&c.name, &c.details], ", "));
+    }
+    add_extras(&mut r, &b.section_extra.family);
     push(&mut v, l.family_details, r);
 
     if !b.about.expectations.trim().is_empty() {
         v.push(Block::Text(l.expectations.into(), b.about.expectations.trim().into()));
     }
+    let mut r = Rows::default();
+    add_extras(&mut r, &b.section_extra.expectations);
+    push(&mut v, l.expectations, r);
 
     let mut r = Rows::default();
     for x in &b.extra {
@@ -320,6 +367,7 @@ pub fn sections(b: &Biodata, today: Option<&Date>) -> Vec<Block> {
     r.add(l.whatsapp, &c.whatsapp);
     r.add(l.email, &c.email);
     r.add(l.address, &c.address);
+    add_extras(&mut r, &b.section_extra.contact);
     push(&mut v, l.contact_details, r);
     v
 }
@@ -539,7 +587,7 @@ mod tests {
     #[test]
     fn every_art_choice_renders() {
         use crate::model::Art;
-        for a in Art::ALL.into_iter().chain(Art::generated()) {
+        for a in Art::ALL.into_iter().chain(Art::generated()).chain(Art::tinted()) {
             let mut b = sample();
             b.settings.emblem_art = a;
             b.settings.watermark_art = a;
@@ -727,5 +775,23 @@ mod tests {
             assert!(h.contains(&format!("lang=\"{}\"", lang.code())));
             assert_eq!(h.contains("dir=\"rtl\""), lang.is_rtl());
         }
+    }
+
+    #[test]
+    fn new_family_education_and_extra_rows_print() {
+        use crate::model::{Child, EduEntry, ExtraField, Sibling};
+        let mut b = sample();
+        b.education.more.push(EduEntry { course: "MBA".into(), details: "IIM Lucknow, 2022".into() });
+        b.family.brother_list.push(Sibling { name: "Rohit".into(), occupation: "Doctor".into(), spouse: "Neha".into(), spouse_occupation: "Teacher".into() });
+        b.family.sister_list.push(Sibling { name: "Riya".into(), spouse: "Karan".into(), spouse_occupation: "Engineer".into(), ..Default::default() });
+        b.family.children.push(Child { name: "Aarav".into(), details: "5 yrs".into() });
+        b.section_extra.personal.push(ExtraField { label: "Hobbies".into(), value: "Cricket".into() });
+        b.section_extra.contact.push(ExtraField { label: "Best time to call".into(), value: "Evening".into() });
+        let t = render_text(&b, None);
+        for want in ["MBA – IIM Lucknow, 2022", "Rohit (Doctor); Wife: Neha (Teacher)", "Husband: Karan (Engineer)", "Aarav, 5 yrs", "Hobbies: Cricket", "Best time to call: Evening"] {
+            assert!(t.contains(want), "missing {want}\n{t}");
+        }
+        let h = render_html(&b, None);
+        assert!(h.contains("Hobbies") && h.contains("Neha"));
     }
 }

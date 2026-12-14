@@ -5,6 +5,7 @@
 pub mod assets;
 pub mod date;
 pub mod design;
+pub mod format;
 pub mod labels;
 pub mod labels_more;
 pub mod model;

@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- 100 more Ganesha designs, each in its own colour, plus a 20-colour palette to recolour the top Ganesha or the faint background Ganesha.
+- Real drop-down lists for complexion, body type, blood group, marital status, religion, diet, mother tongue, horoscope fields, family type (with "Other…" for anything else).
+- Date of birth, time of birth, height and weight are now picked from drop-downs and printed in one clean format (DD/MM/YYYY, 07:12 AM, 5 ft 7 in (170 cm), 67 kg).
+- Education: up to 6 qualifications (course + college/year).
+- Family: up to 6 brothers (with wife and occupations), 6 sisters (with husband and occupations) and 6 children.
+- Up to 6 extra fields, with editable names, in every section (personal, about, horoscope, education, family, expectations, contact, additional).
 - Four new Ganesha designs for the emblem and the faint background watermark: Sun rays, Mandala, Lotus halo, Shrine frame (vector, drawn from the existing artwork, so they stay sharp and take the theme colour).
 - App icon: custom Ganesha launcher icon on Android (adaptive + legacy), favicon for the web app, window icon on desktop.
 - Menu, bottom-bar and drawer icons restored on phones.

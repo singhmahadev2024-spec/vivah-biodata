@@ -136,3 +136,85 @@ pub fn Modal(title: &'static str, wide: bool, children: Element) -> Element {
         }
     }
 }
+
+const OTHER: &str = "__other__";
+
+/// A real drop-down list (works the same on phones and desktops), plus "Other…" for anything
+/// not in the list, which then shows a text box.
+#[component]
+pub fn Choice(
+    label: &'static str,
+    #[props(default)] native: &'static str,
+    options: &'static [&'static str],
+    value: String,
+    oninput: EventHandler<String>,
+    #[props(default)] full: bool,
+) -> Element {
+    let known = options.contains(&value.as_str());
+    let other = !value.is_empty() && !known;
+    let sel = if other { OTHER.to_string() } else { value.clone() };
+    let show_native = !native.is_empty() && native != label;
+    rsx! {
+        label { class: if full { "f full" } else { "f" },
+            span {
+                "{label}"
+                if show_native {
+                    em { " · {native}" }
+                }
+            }
+            select {
+                value: "{sel}",
+                onchange: move |e| {
+                    let v = e.value();
+                    if v == OTHER { oninput.call("Other".to_string()); } else { oninput.call(v); }
+                },
+                option { value: "", selected: sel.is_empty(), "— select —" }
+                for o in options.iter() {
+                    option { value: "{o}", selected: *o == sel, "{o}" }
+                }
+                option { value: OTHER, selected: other, "Other…" }
+            }
+            if other {
+                input {
+                    r#type: "text",
+                    dir: "auto",
+                    value: "{value}",
+                    placeholder: "Type here",
+                    oninput: move |e| oninput.call(e.value()),
+                }
+            }
+        }
+    }
+}
+
+/// One bare drop-down of strings; the first entry ("—") means "not set".
+#[component]
+pub fn Pick(options: Vec<String>, value: String, placeholder: &'static str, onchange: EventHandler<String>) -> Element {
+    rsx! {
+        select {
+            value: "{value}",
+            onchange: move |e| onchange.call(e.value()),
+            option { value: "", selected: value.is_empty(), "{placeholder}" }
+            for o in options.iter() {
+                option { value: "{o}", selected: *o == value, "{o}" }
+            }
+        }
+    }
+}
+
+/// A label above a row of drop-downs (date, time, height…).
+#[component]
+pub fn Group(label: &'static str, #[props(default)] native: &'static str, #[props(default)] full: bool, children: Element) -> Element {
+    let show_native = !native.is_empty() && native != label;
+    rsx! {
+        div { class: if full { "f full" } else { "f" },
+            span {
+                "{label}"
+                if show_native {
+                    em { " · {native}" }
+                }
+            }
+            div { class: "picks", {children} }
+        }
+    }
+}
