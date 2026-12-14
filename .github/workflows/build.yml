@@ -254,7 +254,7 @@ jobs:
           done
           exit 1
       - name: Show build errors
-        if: steps.build.outcome == 'failure'
+        if: always() && steps.build.outcome == 'failure'
         run: |
           grep -nE "error|Error|failed|panicked" "$RUNNER_TEMP/build.log" | head -25 | while IFS= read -r l; do echo "::error::${l:0:400}"; done || true
       # dx only produces a *debug* APK (debuggable, Dioxus placeholder icon) unless a signing config is
