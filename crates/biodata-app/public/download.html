@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Download Vivah Biodata Maker</title>
+<meta name="description" content="Free matrimonial biodata maker for Android, Windows, macOS, Linux and the web.">
+<meta name="theme-color" content="#5e1424">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{--maroon:#5e1424;--gold:#c9a227;--ink:#2a1a1a;--bg:#f7f1e6;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--ink:#f3e9d8;--bg:#1d1013;--card:#2a181c}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+header{background:var(--maroon);color:#fbe9b7;text-align:center;padding:28px 16px 22px}
+header img{width:84px;height:84px;border-radius:20px;box-shadow:0 4px 14px #0005}
+h1{margin:10px 0 2px;font-size:1.6rem}
+header p{margin:0;opacity:.9}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid #c9a22755;border-radius:14px;padding:16px;margin:14px 0}
+.big{display:block;text-align:center;background:var(--maroon);color:#fff;text-decoration:none;font-weight:700;padding:16px;border-radius:12px;font-size:1.1rem}
+.big small{display:block;font-weight:400;opacity:.85;font-size:.8rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid a{display:block;padding:12px;border:1px solid var(--gold);border-radius:10px;text-decoration:none;color:var(--ink);font-weight:600}
+.grid a small{display:block;font-weight:400;opacity:.7}
+.grid a.me{background:#c9a22722}
+button{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid var(--gold);background:transparent;color:var(--ink);cursor:pointer}
+#qr{display:flex;justify-content:center;padding:8px}
+#qr svg,#qr img{width:180px;height:180px;background:#fff;padding:8px;border-radius:10px}
+ol{padding-left:20px;margin:6px 0}
+.muted{opacity:.7;font-size:.85rem}
+@media (max-width:480px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <img src="icon-192.png" alt="">
+  <h1>Vivah Biodata Maker</h1>
+  <p>Free, private, professional matrimonial biodata</p>
+</header>
+<main>
+  <div class="card">
+    <a id="main" class="big" href="https://github.com/singhmahadev2024-spec/vivah-biodata/releases/latest">Download the app<small id="ver">Latest version</small></a>
+    <p class="muted" id="hint"></p>
+  </div>
+
+  <div class="card">
+    <strong>All platforms</strong>
+    <div class="grid" id="grid" style="margin-top:10px">
+      <a href="https://github.com/singhmahadev2024-spec/vivah-biodata/releases/latest/download/Vivah-Biodata.apk" data-os="android">Android<small>Vivah-Biodata.apk · one app for every phone</small></a>
+      <a href="." data-os="web">Use in the browser<small>Nothing to install · works offline once opened</small></a>
+      <a href="https://github.com/singhmahadev2024-spec/vivah-biodata/releases/latest" data-os="windows" id="win">Windows<small>Installer (.exe)</small></a>
+      <a href="https://github.com/singhmahadev2024-spec/vivah-biodata/releases/latest" data-os="mac" id="mac">macOS<small>Apple Silicon (.dmg)</small></a>
+      <a href="https://github.com/singhmahadev2024-spec/vivah-biodata/releases/latest" data-os="linux" id="lin">Linux<small>AppImage</small></a>
+    </div>
+  </div>
+
+  <div class="card">
+    <strong>Share this app</strong>
+    <p class="muted">Send this page to family and friends – it picks the right download for their device.</p>
+    <p><button id="share">Share link</button> <button id="copy">Copy link</button> <span id="copied" class="muted"></span></p>
+    <div id="qr" aria-label="QR code of this page"></div>
+  </div>
+
+  <div class="card">
+    <strong>Installing on Android</strong>
+    <ol>
+      <li>Open this page on your phone and tap <em>Download the app</em>.</li>
+      <li>Open the downloaded file. If Android asks, allow “Install unknown apps” for your browser.</li>
+      <li>Tap <em>Install</em>. Later updates arrive from inside the app: menu → Updates.</li>
+    </ol>
+    <p class="muted">If you have an older copy that will not update, uninstall it once and install this one.</p>
+  </div>
+  <p class="muted" style="text-align:center">Open source · MIT or GPL-3.0</p>
+</main>
+<script>
+(function(){
+  var REPO='singhmahadev2024-spec/vivah-biodata';
+  var ua=navigator.userAgent||'';
+  var os=/Android/i.test(ua)?'android':/iPhone|iPad|iPod/i.test(ua)?'web':/Windows/i.test(ua)?'windows':/Mac/i.test(ua)?'mac':/Linux|X11/i.test(ua)?'linux':'web';
+  var main=document.getElementById('main'), ver=document.getElementById('ver'), hint=document.getElementById('hint');
+  var links={android:'https://github.com/'+REPO+'/releases/latest/download/Vivah-Biodata.apk',web:'.'};
+  document.querySelectorAll('#grid a').forEach(function(a){ if(a.dataset.os===os) a.className='me'; });
+  var names={android:'Download for Android',windows:'Download for Windows',mac:'Download for macOS',linux:'Download for Linux',web:'Open in your browser'};
+  main.firstChild.nodeValue=names[os]; if(links[os]) main.href=links[os];
+  if(os==='web'&&/iPhone|iPad|iPod/i.test(ua)) hint.textContent='On iPhone and iPad, open the web app and choose Share → Add to Home Screen.';
+  fetch('https://api.github.com/repos/'+REPO+'/releases/latest').then(function(r){return r.json()}).then(function(r){
+    if(!r||!r.assets) return;
+    ver.textContent='Version '+String(r.tag_name).replace(/^v+/,'')+' · '+(r.published_at||'').slice(0,10);
+    function find(re){ for(var i=0;i<r.assets.length;i++) if(re.test(r.assets[i].name)) return r.assets[i].browser_download_url; }
+    var m={windows:[document.getElementById('win'),/-setup\.exe$/i],mac:[document.getElementById('mac'),/\.dmg$/i],linux:[document.getElementById('lin'),/\.AppImage$/i]};
+    Object.keys(m).forEach(function(k){ var u=find(m[k][1]); if(u){ m[k][0].href=u; if(k===os) main.href=u; } });
+  }).catch(function(){});
+  var url=location.href.split('#')[0];
+  document.getElementById('share').onclick=function(){
+    if(navigator.share){ navigator.share({title:'Vivah Biodata Maker',text:'Make a professional matrimonial biodata for free:',url:url}).catch(function(){}); }
+    else document.getElementById('copy').click();
+  };
+  document.getElementById('copy').onclick=function(){
+    var done=function(){document.getElementById('copied').textContent='Link copied'};
+    if(navigator.clipboard) navigator.clipboard.writeText(url).then(done,function(){prompt('Copy this link',url)}); else prompt('Copy this link',url);
+  };
+  var s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+  s.onload=function(){ try{ var q=qrcode(0,'M'); q.addData(url); q.make(); document.getElementById('qr').innerHTML=q.createSvgTag(4,0);}catch(e){} };
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>

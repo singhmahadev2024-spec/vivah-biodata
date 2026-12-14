@@ -14,7 +14,7 @@ on:
       version:
         description: "Release version without the v (e.g. 0.3.0)"
         type: string
-        default: "0.5.0"
+        default: "0.6.0"
 
 concurrency:
   group: build-${{ github.ref }}
@@ -40,6 +40,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Stamp release version
+        env:
+          RELEASE_VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || (github.event_name == 'workflow_dispatch' && inputs.publish_release && inputs.version) || '' }}
+        run: bash .github/stamp-version.sh "$RELEASE_VERSION"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test -p biodata-server
@@ -57,6 +61,10 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v5
+      - name: Stamp release version
+        env:
+          RELEASE_VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || (github.event_name == 'workflow_dispatch' && inputs.publish_release && inputs.version) || '' }}
+        run: bash .github/stamp-version.sh "$RELEASE_VERSION"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -135,6 +143,10 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v5
+      - name: Stamp release version
+        env:
+          RELEASE_VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || (github.event_name == 'workflow_dispatch' && inputs.publish_release && inputs.version) || '' }}
+        run: bash .github/stamp-version.sh "$RELEASE_VERSION"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Linux system packages
@@ -202,6 +214,10 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v5
+      - name: Stamp release version
+        env:
+          RELEASE_VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || (github.event_name == 'workflow_dispatch' && inputs.publish_release && inputs.version) || '' }}
+        run: bash .github/stamp-version.sh "$RELEASE_VERSION"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
@@ -224,12 +240,21 @@ jobs:
       - name: Install Dioxus CLI
         run: cargo binstall dioxus-cli --version "=0.7.10" --no-confirm --force || cargo install dioxus-cli --version "=0.7.10" --locked
       - name: Build Android package
+        id: build
+        # the optional 32-bit build must never turn the whole run red
+        continue-on-error: ${{ matrix.optional == true }}
         working-directory: crates/biodata-app
         run: |
           set -o pipefail
-          dx bundle --android --release --target ${{ matrix.target }} 2>&1 | tee "$RUNNER_TEMP/build.log"
+          : > "$RUNNER_TEMP/build.log"
+          # Gradle downloads its libraries from Maven; a single flaky download should not fail a release.
+          for try in 1 2 3; do
+            dx bundle --android --release --target ${{ matrix.target }} 2>&1 | tee -a "$RUNNER_TEMP/build.log" && exit 0
+            echo "::warning::Android build attempt $try failed - retrying"; sleep 20
+          done
+          exit 1
       - name: Show build errors
-        if: failure()
+        if: steps.build.outcome == 'failure'
         run: |
           grep -nE "error|Error|failed|panicked" "$RUNNER_TEMP/build.log" | head -25 | while IFS= read -r l; do echo "::error::${l:0:400}"; done || true
       # dx only produces a *debug* APK (debuggable, Dioxus placeholder icon) unless a signing config is
@@ -237,6 +262,7 @@ jobs:
       # launcher icon, not debuggable. (Shrinking is off: the web UI reaches the Kotlin bridge only
       # from JavaScript, which R8 cannot see.)
       - name: Release build with the app icon
+        if: steps.build.outcome == 'success'
         run: |
           set -e
           GRADLEW=$(find target/dx -name gradlew | head -n1)
@@ -246,9 +272,21 @@ jobs:
           sed -i 's/isMinifyEnabled = true/isMinifyEnabled = false/' "$ROOT/app/build.gradle.kts"
           rm -f "$RES"/mipmap-*/ic_launcher.webp "$RES/drawable-v24/ic_launcher_foreground.xml"
           cp -r crates/biodata-app/android/res/. "$RES/"
-          (cd "$ROOT" && chmod +x gradlew && ./gradlew --no-daemon assembleRelease bundleRelease)
+          # Android only installs an update over an installed app when versionCode is higher: derive it
+          # from the version (0.5.4 -> 504, 1.2.3 -> 10203).
+          VER=$(grep -m1 '^version = ' crates/biodata-app/Cargo.toml | cut -d'"' -f2)
+          IFS=. read -r MA MI PA <<< "$VER"
+          VC=$((MA * 10000 + MI * 100 + PA))
+          sed -i "s/versionCode = 1/versionCode = $VC/" "$ROOT/app/build.gradle.kts"
+          echo "Android versionName $VER, versionCode $VC"
+          for try in 1 2 3; do
+            (cd "$ROOT" && chmod +x gradlew && ./gradlew --no-daemon assembleRelease bundleRelease) && break
+            [ "$try" = 3 ] && exit 1
+            echo "::warning::Gradle attempt $try failed - retrying"; sleep 20
+          done
           find "$ROOT/app/build/outputs" -name '*.apk' -o -name '*.aab'
       - name: Stage raw packages
+        if: steps.build.outcome == 'success'
         run: |
           mkdir -p raw
           APK=$(find target/dx -path '*outputs/apk/release/*' -name '*.apk' | head -n1)
@@ -258,6 +296,7 @@ jobs:
           if [ -n "$AAB" ]; then cp "$AAB" "raw/${{ matrix.arch }}.aab"; fi
           ls -la raw
       - uses: actions/upload-artifact@v5
+        if: steps.build.outcome == 'success'
         with:
           name: android-raw-${{ matrix.arch }}
           path: raw/*
@@ -390,6 +429,12 @@ jobs:
         with:
           files: artifacts/*
           generate_release_notes: true
+          body: |
+            ## Download
+            **Easiest:** open https://singhmahadev2024-spec.github.io/vivah-biodata/download.html on any device – it picks the right file and has a share link and QR code.
+
+            - Android: `Vivah-Biodata.apk` (one app for every phone). Updates arrive inside the app: menu → Updates.
+            - Windows: `*-setup.exe` · macOS: `.dmg` · Linux: `.AppImage` · Web: just open the page above.
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', inputs.version) }}
           target_commitish: ${{ github.sha }}
           name: Vivah Biodata Maker ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', inputs.version) }}

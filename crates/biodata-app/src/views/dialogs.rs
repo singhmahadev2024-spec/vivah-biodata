@@ -403,6 +403,19 @@ pub fn UpdatesDialog() -> Element {
                         p { class: "sub", "Android always asks you to confirm an installation, so the last tap (Install) is yours. With automatic updates on, the app checks about once a day, even when it isn't open, and downloads the update ready for that tap." }
                     }
                 }
+                button {
+                    class: "btn wide",
+                    onclick: move |_| {
+                        spawn(async move {
+                            let ok = platform::share(
+                                "Vivah Biodata Maker".into(),
+                                format!("Make a professional matrimonial biodata for free. Download the app: {}", platform::DOWNLOAD_PAGE),
+                            ).await;
+                            if !ok { st.say(format!("Share this link: {}", platform::DOWNLOAD_PAGE)); }
+                        });
+                    },
+                    "🔗 Share the app (download link)"
+                }
                 if !page.is_empty() {
                     button { class: "btn wide", onclick: move |_| { let p = page.clone(); spawn(async move { platform::open_url(p).await; }); }, "All releases & downloads" }
                 }

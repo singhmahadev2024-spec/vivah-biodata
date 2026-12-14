@@ -448,6 +448,9 @@ try {{
 // ───────────────────────── updates ─────────────────────────
 
 pub const REPO: &str = "singhmahadev2024-spec/vivah-biodata";
+/// Public page that picks the right download for any device (GitHub Pages).
+pub const DOWNLOAD_PAGE: &str = "https://singhmahadev2024-spec.github.io/vivah-biodata/download.html";
+
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Which download belongs to this build: android / windows / macos / linux / web.

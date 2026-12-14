@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **Fixed in-app updates:** the app now carries the real release version (it was always 0.5.0, so it kept offering the same update) and Android gets a rising versionCode so a new APK installs over the old one.
+- Optional 32-bit ARM build no longer turns the whole run red; flaky Gradle downloads are retried.
+- New download page (`/download.html` on the website): picks the right file for the visitor's device, share button, copy link and QR code. "Share the app" button in Menu → Updates.
+- Release notes now start with the download link. Default release version is now 0.6.0.
 - 100 more Ganesha designs, each in its own colour, plus a 20-colour palette to recolour the top Ganesha or the faint background Ganesha.
 - Real drop-down lists for complexion, body type, blood group, marital status, religion, diet, mother tongue, horoscope fields, family type (with "Other…" for anything else).
 - Date of birth, time of birth, height and weight are now picked from drop-downs and printed in one clean format (DD/MM/YYYY, 07:12 AM, 5 ft 7 in (170 cm), 67 kg).
