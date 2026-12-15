@@ -499,6 +499,7 @@ pub fn app(st: AppState) -> Router {
     Router::new()
         .route("/", get(cms::public_home))
         .route("/{page}", get(cms::public_page))
+        .route("/assets/{name}", get(cms::asset))
         .route("/sitemap.xml", get(cms::sitemap_xml))
         .route("/robots.txt", get(cms::robots_txt))
         .route("/preview/{token}", get(cms::preview_show))

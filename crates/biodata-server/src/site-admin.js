@@ -154,6 +154,10 @@
     var body = el("div", { "class": "mb" });
     if (def && def.help) body.appendChild(el("div", { "class": "help", text: def.help }));
     fieldsUI(defs, m, body);
+    var an = el("select", {}, [el("option", { value: "", text: "Site default" }), el("option", { value: "none", text: "No animation" })].concat((schema.anims || []).map(function (o) { return el("option", { value: o, text: o }); })));
+    an.value = m.anim || "";
+    an.addEventListener("change", function () { m.anim = an.value; mark(); });
+    body.appendChild(field("Scroll animation", an));
     card.appendChild(body);
     return card;
   }
@@ -257,6 +261,7 @@
 
   var SETTINGS = [
     ["Brand", [["site_name", "Site name", "text"], ["tagline", "Tagline", "text"], ["logo", "Logo (an emoji)", "text"], ["primary", "Main colour", "color"], ["accent", "Accent colour", "color"], ["font", "Font", ["sans", "serif"]]]],
+    ["Animations (AOS)", [["animations", "Animate sections as visitors scroll", "bool"], ["animation", "Default animation", ["fade-up", "fade-down", "fade-left", "fade-right", "fade-in", "zoom-in", "zoom-out", "flip-up", "slide-up"]]]],
     ["Header & announcement", [["header_cta_label", "Header button text", "text"], ["header_cta_url", "Header button link (empty = the app)", "text"], ["announcement_on", "Show an announcement bar", "bool"], ["announcement_text", "Announcement text", "text"], ["announcement_url", "Announcement link", "text"]]],
     ["Links used by the download buttons", [["app_url", "Web app address", "text"], ["download_url", "Download page", "text"], ["apk_url", "Android APK", "text"], ["releases_url", "All downloads (GitHub releases)", "text"], ["github_url", "Source code (GitHub)", "text"], ["site_url", "This website's own address (for SEO), e.g. https://example.com", "text"]]],
     ["Contact", [["email", "Contact e-mail", "text"], ["whatsapp", "WhatsApp number (digits with country code)", "text"]]],
@@ -276,7 +281,7 @@
         g[1].forEach(function (f) {
           var k = f[0], kind = f[2], inp;
           if (kind === "bool") { var c = check(f[1], s[k]); inputs[k] = function () { return c.box.checked; }; c.box.disabled = ro; grid.appendChild(el("div", { style: "margin:8px 0" }, [c.node])); return; }
-          if (Array.isArray(kind)) { inp = el("select", {}, kind.map(function (o) { return el("option", { value: o, text: o === "sans" ? "Modern (sans-serif)" : "Classic (serif)" }); })); inp.value = s[k]; }
+          if (Array.isArray(kind)) { inp = el("select", {}, kind.map(function (o) { return el("option", { value: o, text: o === "sans" ? "Modern (sans-serif)" : o === "serif" ? "Classic (serif)" : o }); })); inp.value = s[k]; }
           else if (kind === "color") { inp = el("input", { type: "color" }); inp.value = s[k]; }
           else { inp = txt(s[k]); }
           inp.disabled = ro; inputs[k] = function () { return inp.value; };

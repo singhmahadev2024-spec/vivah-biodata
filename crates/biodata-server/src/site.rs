@@ -44,6 +44,9 @@ const fn f(k: &'static str, label: &'static str, kind: K) -> F {
 
 const HEAD: [F; 2] = [f("title", "Heading", K::T), f("subtitle", "Sub-heading", K::T)];
 
+/// Entrance animations (AOS names) an editor can choose; "" = the site default, "none" = no animation.
+pub const ANIMS: &[&str] = &["fade-up", "fade-down", "fade-left", "fade-right", "fade-in", "zoom-in", "zoom-out", "flip-up", "slide-up"];
+
 pub const MODULES: &[M] = &[
     M { t: "hero", name: "Hero (top banner)", help: "The big opening section with two buttons.", fields: &[
         f("eyebrow", "Small line above", K::T), f("title", "Headline", K::T), f("subtitle", "Sub-headline", K::L),
@@ -89,6 +92,38 @@ pub const MODULES: &[M] = &[
     M { t: "contact", name: "Contact", help: "Email / WhatsApp / address (falls back to Site settings).", fields: &[
         HEAD[0], HEAD[1], f("email", "Email", K::T), f("whatsapp", "WhatsApp number (with country code)", K::T), f("address", "Address", K::L),
     ] },
+    M { t: "split", name: "Picture + text (side by side)", help: "A picture next to a heading, text and a button. Great for explaining one feature.", fields: &[
+        f("eyebrow", "Small line above", K::T), f("title", "Heading", K::T), f("body", "Text", K::L),
+        f("label", "Button text", K::T), f("url", "Button link", K::U),
+        f("image", "Picture (optional)", K::I), f("icon", "Big emoji shown if there is no picture", K::T), f("reverse", "Picture on the right", K::B),
+    ] },
+    M { t: "counters", name: "Animated numbers", help: "Numbers that count up when scrolled into view. Use plain digits in “Number”.", fields: &[
+        HEAD[0], HEAD[1],
+        f("items", "Numbers", K::List(&[f("prefix", "Before (e.g. ₹)", K::T), f("value", "Number (digits only)", K::T), f("suffix", "After (e.g. +)", K::T), f("label", "Label", K::T)])),
+    ] },
+    M { t: "logos", name: "Badges / logos strip", help: "A row of small badges, partner logos or “works on” labels.", fields: &[
+        f("title", "Small heading", K::T),
+        f("items", "Badges", K::List(&[f("name", "Name", K::T), f("image", "Logo (optional)", K::I), f("url", "Link (optional)", K::U)])),
+    ] },
+    M { t: "comparison", name: "Comparison table", help: "Rows of features with up to three columns. Type yes / no (or ✓ / ✗) or any short text in a cell.", fields: &[
+        HEAD[0], HEAD[1], f("feature_label", "Heading of the first column", K::T),
+        f("col_a", "Column A name", K::T), f("col_b", "Column B name", K::T), f("col_c", "Column C name", K::T),
+        f("items", "Rows", K::List(&[f("feature", "Feature", K::T), f("a", "A", K::T), f("b", "B", K::T), f("c", "C", K::T)])),
+    ] },
+    M { t: "timeline", name: "Timeline / what's new", help: "Dated or numbered milestones, release notes or a roadmap.", fields: &[
+        HEAD[0], HEAD[1],
+        f("items", "Entries", K::List(&[f("when", "When (e.g. Dec 2026)", K::T), f("title", "Title", K::T), f("text", "Text", K::L)])),
+    ] },
+    M { t: "team", name: "Team", help: "People with a photo, role and a short line.", fields: &[
+        HEAD[0], HEAD[1],
+        f("items", "People", K::List(&[f("name", "Name", K::T), f("role", "Role", K::T), f("photo", "Photo", K::I), f("text", "About", K::T), f("url", "Link (optional)", K::U)])),
+    ] },
+    M { t: "notice", name: "Highlight box", help: "A boxed tip, announcement or important note.", fields: &[
+        f("icon", "Icon (emoji)", K::T), f("title", "Heading", K::T), f("text", "Text", K::L), f("label", "Button text", K::T), f("url", "Button link", K::U),
+    ] },
+    M { t: "spacer", name: "Spacer / divider", help: "Empty space, optionally with a thin line.", fields: &[
+        f("size", "Height in pixels (8–160)", K::T), f("line", "Draw a line", K::B),
+    ] },
     M { t: "video", name: "YouTube video", help: "Paste a YouTube video id (the part after v=).", fields: &[
         f("title", "Heading", K::T), f("youtube_id", "YouTube video id", K::T),
     ] },
@@ -122,6 +157,12 @@ fn fields_json(fs: &[F]) -> Value {
 /// The catalogue as JSON, for the admin panel's editor.
 pub fn schema_json() -> Value {
     Value::Array(MODULES.iter().map(|m| json!({ "t": m.t, "name": m.name, "help": m.help, "fields": fields_json(m.fields) })).collect())
+}
+
+/// "" (site default), "none" or one of [`ANIMS`].
+fn clean_anim(v: Option<&Value>) -> String {
+    let a = v.and_then(Value::as_str).unwrap_or("");
+    if a == "none" || ANIMS.contains(&a) { a.to_string() } else { String::new() }
 }
 
 // ───────────────────────── cleaning input ─────────────────────────
@@ -194,6 +235,7 @@ pub fn clean_modules(v: &Value) -> Value {
             let mut o = clean_fields(m, def.fields);
             o["type"] = Value::String(t.into());
             o["hidden"] = Value::Bool(m.get("hidden").and_then(Value::as_bool).unwrap_or(false));
+            o["anim"] = Value::String(clean_anim(m.get("anim")));
             out.push(o);
         }
     }
@@ -236,7 +278,9 @@ pub fn default_settings() -> Value {
         "seo_title_suffix": " | Vivah Biodata Maker",
         "seo_og_image": "",
         "seo_robots_index": true,
-        "seo_favicon": ""
+        "seo_favicon": "",
+        "animations": true,
+        "animation": "fade-up"
     })
 }
 
@@ -263,6 +307,9 @@ pub fn clean_settings(v: &Value) -> Value {
     o.insert("accent".into(), Value::String(color(g("accent"), "#c99a2e")));
     o.insert("font".into(), Value::String(if g("font") == "serif" { "serif".into() } else { "sans".into() }));
     o.insert("announcement_on".into(), Value::Bool(v.get("announcement_on").and_then(Value::as_bool).unwrap_or(false)));
+    o.insert("animations".into(), Value::Bool(v.get("animations").and_then(Value::as_bool).unwrap_or(true)));
+    let an = clean_anim(v.get("animation"));
+    o.insert("animation".into(), Value::String(if an.is_empty() || an == "none" { "fade-up".into() } else { an }));
     o.insert("seo_robots_index".into(), Value::Bool(v.get("seo_robots_index").and_then(Value::as_bool).unwrap_or(true)));
     for k in ["nav_links", "socials"] {
         let items: Vec<Value> = v
@@ -387,7 +434,17 @@ fn rich(src: &str) -> String {
     out
 }
 
-fn head(m: &Value) -> String {
+/// ` data-aos` attributes for one element (nothing when animations are off for this module).
+fn aos(a: &str, delay: usize) -> String {
+    if a.is_empty() { String::new() } else { format!(" data-aos=\"{a}\" data-aos-delay=\"{}\"", (delay * 90).min(540)) }
+}
+
+/// Like [`aos`] but with a fixed style (used for the second half of a two-column layout).
+fn aos_k(a: &str, kind: &str, delay: usize) -> String {
+    if a.is_empty() { String::new() } else { aos(kind, delay) }
+}
+
+fn head(m: &Value, a: &str) -> String {
     let (t, st) = (s(m, "title"), s(m, "subtitle"));
     let mut o = String::new();
     if !t.is_empty() {
@@ -396,7 +453,7 @@ fn head(m: &Value) -> String {
     if !st.is_empty() {
         o.push_str(&format!("<p class=\"lead\">{}</p>", inline(st)));
     }
-    if o.is_empty() { o } else { format!("<div class=\"head\">{o}</div>") }
+    if o.is_empty() { o } else { format!("<div class=\"head\"{}>{o}</div>", aos(a, 0)) }
 }
 
 fn button(label: &str, url: &str, class: &str) -> String {
@@ -404,7 +461,7 @@ fn button(label: &str, url: &str, class: &str) -> String {
     if label.is_empty() || u.is_empty() { String::new() } else { format!("<a class=\"btn {class}\" href=\"{}\">{}</a>", esc(&u), esc(label)) }
 }
 
-fn render_module(m: &Value, st: &Value, idx: usize) -> String {
+fn render_module(m: &Value, st: &Value, idx: usize, a: &str) -> String {
     let t = s(m, "type");
     let alt = if idx % 2 == 1 { " alt" } else { "" };
     match t {
@@ -419,65 +476,73 @@ fn render_module(m: &Value, st: &Value, idx: usize) -> String {
                 format!("<img class=\"shot\" src=\"{}\" alt=\"\" loading=\"eager\">", esc(image))
             };
             format!(
-                "<section class=\"hero\"><div class=\"wrap two\"><div>{}<h1>{}</h1><p class=\"lead\">{}</p><div class=\"btns\">{}{}</div>{}</div><div class=\"vis\">{visual}</div></div></section>",
+                "<section class=\"hero\"><div class=\"wrap two\"><div{}>{}<h1>{}</h1><p class=\"lead\">{}</p><div class=\"btns\">{}{}</div>{}</div><div class=\"vis\"{}>{visual}</div></div></section>",
+                aos_k(a, "fade-right", 0),
                 if s(m, "eyebrow").is_empty() { String::new() } else { format!("<p class=\"eyebrow\">{}</p>", esc(s(m, "eyebrow"))) },
                 inline(s(m, "title")),
                 inline(s(m, "subtitle")).replace('\n', "<br>"),
                 button(s(m, "primary_label"), s(m, "primary_url"), "pri"),
                 button(s(m, "secondary_label"), s(m, "secondary_url"), "ghost"),
                 if s(m, "note").is_empty() { String::new() } else { format!("<p class=\"note\">{}</p>", esc(s(m, "note"))) },
+                aos_k(a, "zoom-in", 2),
             )
         }
         "stats" => {
-            let cells: String = items(m, "items").iter().map(|i| format!("<div><b>{}</b><span>{}</span></div>", esc(s(i, "value")), esc(s(i, "label")))).collect();
+            let cells: String = items(m, "items").iter().enumerate().map(|(n, i)| format!("<div{}><b>{}</b><span>{}</span></div>", aos(a, n), esc(s(i, "value")), esc(s(i, "label")))).collect();
             format!("<section class=\"stats\"><div class=\"wrap\">{cells}</div></section>")
         }
         "features" => {
             let cards: String = items(m, "items")
                 .iter()
-                .map(|i| format!("<article class=\"card\"><div class=\"ic\">{}</div><h3>{}</h3><div class=\"txt\">{}</div></article>", esc(s(i, "icon")), esc(s(i, "title")), rich(s(i, "text"))))
+                .enumerate()
+                .map(|(n, i)| format!("<article class=\"card\"{}><div class=\"ic\">{}</div><h3>{}</h3><div class=\"txt\">{}</div></article>", aos(a, n), esc(s(i, "icon")), esc(s(i, "title")), rich(s(i, "text"))))
                 .collect();
-            format!("<section class=\"sec{alt}\" id=\"features\"><div class=\"wrap\">{}<div class=\"grid\">{cards}</div></div></section>", head(m))
+            format!("<section class=\"sec{alt}\" id=\"features\"><div class=\"wrap\">{}<div class=\"grid\">{cards}</div></div></section>", head(m, a))
         }
         "steps" => {
             let li: String = items(m, "items")
                 .iter()
                 .enumerate()
-                .map(|(n, i)| format!("<li><span class=\"num\">{}</span><div><h3>{}</h3><div class=\"txt\">{}</div></div></li>", n + 1, esc(s(i, "title")), rich(s(i, "text"))))
+                .map(|(n, i)| format!("<li{}><span class=\"num\">{}</span><div><h3>{}</h3><div class=\"txt\">{}</div></div></li>", aos(a, n), n + 1, esc(s(i, "title")), rich(s(i, "text"))))
                 .collect();
-            format!("<section class=\"sec{alt}\" id=\"how\"><div class=\"wrap\">{}<ol class=\"steps\">{li}</ol></div></section>", head(m))
+            format!("<section class=\"sec{alt}\" id=\"how\"><div class=\"wrap\">{}<ol class=\"steps\">{li}</ol></div></section>", head(m, a))
         }
         "gallery" => {
             let figs: String = items(m, "items")
                 .iter()
-                .map(|i| {
+                .enumerate()
+                .map(|(n, i)| {
                     let img = s(i, "image");
                     format!(
-                        "<figure class=\"card fig\">{}<figcaption><b>{}</b><span>{}</span></figcaption></figure>",
+                        "<figure class=\"card fig\"{}>{}<figcaption><b>{}</b><span>{}</span></figcaption></figure>",
+                        aos(a, n),
                         if img.is_empty() { String::new() } else { format!("<img src=\"{}\" alt=\"{}\" loading=\"lazy\">", esc(img), esc(s(i, "title"))) },
                         esc(s(i, "title")),
                         esc(s(i, "text"))
                     )
                 })
                 .collect();
-            format!("<section class=\"sec{alt}\"><div class=\"wrap\">{}<div class=\"grid g3\">{figs}</div></div></section>", head(m))
+            format!("<section class=\"sec{alt}\"><div class=\"wrap\">{}<div class=\"grid g3\">{figs}</div></div></section>", head(m, a))
         }
         "testimonials" => {
             let qs: String = items(m, "items")
                 .iter()
-                .map(|i| format!("<blockquote class=\"card\"><div class=\"txt\">{}</div><footer><b>{}</b> <span>{}</span></footer></blockquote>", rich(s(i, "quote")), esc(s(i, "name")), esc(s(i, "role"))))
+                .enumerate()
+                .map(|(n, i)| format!("<blockquote class=\"card\"{}><div class=\"txt\">{}</div><footer><b>{}</b> <span>{}</span></footer></blockquote>", aos(a, n), rich(s(i, "quote")), esc(s(i, "name")), esc(s(i, "role"))))
                 .collect();
-            format!("<section class=\"sec{alt}\"><div class=\"wrap\">{}<div class=\"grid\">{qs}</div></div></section>", head(m))
+            format!("<section class=\"sec{alt}\"><div class=\"wrap\">{}<div class=\"grid\">{qs}</div></div></section>", head(m, a))
         }
         "pricing" => {
             let plans: String = items(m, "items")
                 .iter()
-                .map(|i| {
+                .enumerate()
+                .map(|(n, i)| {
                     let feats: String = s(i, "features").lines().filter(|l| !l.trim().is_empty()).map(|l| format!("<li>{}</li>", inline(l.trim()))).collect();
                     let hl = i.get("highlight").and_then(Value::as_bool).unwrap_or(false);
                     format!(
-                        "<article class=\"card plan{}\"><h3>{}</h3><p class=\"price\"><b>{}</b> <span>{}</span></p><ul>{feats}</ul>{}</article>",
+                        "<article class=\"card plan{}\"{}><h3>{}</h3><p class=\"price\"><b>{}</b> <span>{}</span></p><ul>{feats}</ul>{}</article>",
                         if hl { " hl" } else { "" },
+                        aos(a, n),
                         esc(s(i, "name")),
                         esc(s(i, "price")),
                         esc(s(i, "period")),
@@ -485,19 +550,21 @@ fn render_module(m: &Value, st: &Value, idx: usize) -> String {
                     )
                 })
                 .collect();
-            format!("<section class=\"sec{alt}\" id=\"pricing\"><div class=\"wrap\">{}<div class=\"grid\">{plans}</div></div></section>", head(m))
+            format!("<section class=\"sec{alt}\" id=\"pricing\"><div class=\"wrap\">{}<div class=\"grid\">{plans}</div></div></section>", head(m, a))
         }
         "faq" => {
             let qs: String = items(m, "items")
                 .iter()
-                .map(|i| format!("<details><summary>{}</summary><div class=\"txt\">{}</div></details>", esc(s(i, "q")), rich(s(i, "a"))))
+                .enumerate()
+                .map(|(n, i)| format!("<details{}><summary>{}</summary><div class=\"txt\">{}</div></details>", aos(a, n.min(4)), esc(s(i, "q")), rich(s(i, "a"))))
                 .collect();
-            format!("<section class=\"sec{alt}\" id=\"faq\"><div class=\"wrap narrow\">{}<div class=\"faq\">{qs}</div></div></section>", head(m))
+            format!("<section class=\"sec{alt}\" id=\"faq\"><div class=\"wrap narrow\">{}<div class=\"faq\">{qs}</div></div></section>", head(m, a))
         }
         "download" => {
             let link = |k: &str| clean_url(s(st, k));
             let (apk, rel, app) = (link("apk_url"), link("releases_url"), link("app_url"));
             let mut cards = String::new();
+            let mut dn = 0;
             for (ic, name, sub, url) in [
                 ("🤖", "Android", "One APK for every phone", apk.clone()),
                 ("🪟", "Windows", "Installer (.exe)", rel.clone()),
@@ -506,19 +573,21 @@ fn render_module(m: &Value, st: &Value, idx: usize) -> String {
                 ("🌐", "Web", "Nothing to install", app.clone()),
             ] {
                 if !url.is_empty() {
-                    cards.push_str(&format!("<a class=\"card dl\" href=\"{}\"><span class=\"ic\">{ic}</span><b>{name}</b><span>{sub}</span></a>", esc(&url)));
+                    cards.push_str(&format!("<a class=\"card dl\"{} href=\"{}\"><span class=\"ic\">{ic}</span><b>{name}</b><span>{sub}</span></a>", aos(a, dn), esc(&url)));
+                    dn += 1;
                 }
             }
             let share = clean_url(s(st, "download_url"));
             format!(
                 "<section class=\"sec{alt}\" id=\"download\"><div class=\"wrap\">{}<div class=\"grid g5\">{cards}</div>{}</div></section>",
-                head(m),
+                head(m, a),
                 if share.is_empty() { String::new() } else { format!("<p class=\"center note\">Share this link: <a href=\"{0}\">{0}</a></p>", esc(&share)) }
             )
         }
-        "text" => format!("<section class=\"sec{alt}\"><div class=\"wrap narrow\">{}<div class=\"txt prose\">{}</div></div></section>", if s(m, "title").is_empty() { String::new() } else { format!("<h2>{}</h2>", esc(s(m, "title"))) }, rich(s(m, "body"))),
+        "text" => format!("<section class=\"sec{alt}\"><div class=\"wrap narrow\"{}>{}<div class=\"txt prose\">{}</div></div></section>", aos(a, 0), if s(m, "title").is_empty() { String::new() } else { format!("<h2>{}</h2>", esc(s(m, "title"))) }, rich(s(m, "body"))),
         "cta" => format!(
-            "<section class=\"cta\"><div class=\"wrap center\"><h2>{}</h2><p class=\"lead\">{}</p>{}</div></section>",
+            "<section class=\"cta\"><div class=\"wrap center\"{}><h2>{}</h2><p class=\"lead\">{}</p>{}</div></section>",
+            aos_k(a, "zoom-in", 0),
             esc(s(m, "title")),
             esc(s(m, "subtitle")),
             button(s(m, "label"), s(m, "url"), "gold")
@@ -529,18 +598,127 @@ fn render_module(m: &Value, st: &Value, idx: usize) -> String {
             let wa_digits: String = wa.chars().filter(char::is_ascii_digit).collect();
             let mut c = String::new();
             if !email.is_empty() && email.contains('@') && !email.contains(['"', '<', '>', ' ']) {
-                c.push_str(&format!("<a class=\"card dl\" href=\"mailto:{0}\"><span class=\"ic\">✉️</span><b>Email</b><span>{0}</span></a>", esc(email)));
+                c.push_str(&format!("<a class=\"card dl\"{1} href=\"mailto:{0}\"><span class=\"ic\">✉️</span><b>Email</b><span>{0}</span></a>", esc(email), aos(a, 0)));
             }
             if wa_digits.len() >= 8 {
-                c.push_str(&format!("<a class=\"card dl\" href=\"https://wa.me/{wa_digits}\"><span class=\"ic\">💬</span><b>WhatsApp</b><span>+{wa_digits}</span></a>"));
+                c.push_str(&format!("<a class=\"card dl\"{} href=\"https://wa.me/{wa_digits}\"><span class=\"ic\">💬</span><b>WhatsApp</b><span>+{wa_digits}</span></a>", aos(a, 1)));
             }
             if !s(m, "address").is_empty() {
-                c.push_str(&format!("<div class=\"card dl\"><span class=\"ic\">📍</span><b>Address</b><div class=\"txt\">{}</div></div>", rich(s(m, "address"))));
+                c.push_str(&format!("<div class=\"card dl\"{}><span class=\"ic\">📍</span><b>Address</b><div class=\"txt\">{}</div></div>", aos(a, 2), rich(s(m, "address"))));
             }
             if c.is_empty() {
                 c.push_str("<p class=\"center note\">Contact details have not been added yet.</p>");
             }
-            format!("<section class=\"sec{alt}\" id=\"contact\"><div class=\"wrap narrow\">{}<div class=\"grid g2\">{c}</div></div></section>", head(m))
+            format!("<section class=\"sec{alt}\" id=\"contact\"><div class=\"wrap narrow\">{}<div class=\"grid g2\">{c}</div></div></section>", head(m, a))
+        }
+        "split" => {
+            let image = s(m, "image");
+            let pic = if !image.is_empty() {
+                format!("<img class=\"shot\" src=\"{}\" alt=\"{}\" loading=\"lazy\">", esc(image), esc(s(m, "title")))
+            } else if !s(m, "icon").is_empty() {
+                format!("<div class=\"bigic\" aria-hidden=\"true\">{}</div>", esc(s(m, "icon")))
+            } else {
+                String::new()
+            };
+            let rev = m.get("reverse").and_then(Value::as_bool).unwrap_or(false);
+            let (pk, tk) = if rev { ("fade-left", "fade-right") } else { ("fade-right", "fade-left") };
+            format!(
+                "<section class=\"sec{alt}\"><div class=\"wrap split{}\"><div class=\"sp-vis\"{}>{pic}</div><div class=\"sp-txt\"{}>{}{}<div class=\"txt\">{}</div>{}</div></div></section>",
+                if rev { " rev" } else { "" },
+                aos_k(a, pk, 0),
+                aos_k(a, tk, 1),
+                if s(m, "eyebrow").is_empty() { String::new() } else { format!("<p class=\"eyebrow\">{}</p>", esc(s(m, "eyebrow"))) },
+                if s(m, "title").is_empty() { String::new() } else { format!("<h2>{}</h2>", inline(s(m, "title"))) },
+                rich(s(m, "body")),
+                button(s(m, "label"), s(m, "url"), "pri"),
+            )
+        }
+        "counters" => {
+            let cells: String = items(m, "items")
+                .iter()
+                .enumerate()
+                .map(|(n, i)| {
+                    let digits: String = s(i, "value").chars().filter(|c| c.is_ascii_digit() || *c == '.').take(12).collect();
+                    let num = if digits.is_empty() { esc(s(i, "value")) } else { format!("<span data-count=\"{}\">{}</span>", esc(&digits), esc(&digits)) };
+                    format!("<div class=\"cnt\"{}><b>{}{}{}</b><span>{}</span></div>", aos(a, n), esc(s(i, "prefix")), num, esc(s(i, "suffix")), esc(s(i, "label")))
+                })
+                .collect();
+            format!("<section class=\"sec counters{alt}\"><div class=\"wrap\">{}<div class=\"cnts\">{cells}</div></div></section>", head(m, a))
+        }
+        "logos" => {
+            let chips: String = items(m, "items")
+                .iter()
+                .enumerate()
+                .map(|(n, i)| {
+                    let inner = if s(i, "image").is_empty() { format!("<span>{}</span>", esc(s(i, "name"))) } else { format!("<img src=\"{}\" alt=\"{}\" loading=\"lazy\">", esc(s(i, "image")), esc(s(i, "name"))) };
+                    let u = clean_url(s(i, "url"));
+                    if u.is_empty() { format!("<div class=\"chip\"{}>{inner}</div>", aos(a, n)) } else { format!("<a class=\"chip\"{} href=\"{}\">{inner}</a>", aos(a, n), esc(&u)) }
+                })
+                .collect();
+            format!(
+                "<section class=\"logos\"><div class=\"wrap center\">{}<div class=\"chips\">{chips}</div></div></section>",
+                if s(m, "title").is_empty() { String::new() } else { format!("<p class=\"lbl\"{}>{}</p>", aos(a, 0), esc(s(m, "title"))) }
+            )
+        }
+        "comparison" => {
+            let cols: Vec<(&str, &str)> = [("a", "col_a"), ("b", "col_b"), ("c", "col_c")].into_iter().filter(|(_, k)| !s(m, k).is_empty()).collect();
+            let cell = |v: &str| -> String {
+                match v.trim().to_lowercase().as_str() {
+                    "yes" | "y" | "✓" | "✔" | "true" => "<span class=\"yes\" aria-label=\"yes\">✓</span>".to_string(),
+                    "no" | "n" | "✗" | "✘" | "×" | "false" => "<span class=\"no\" aria-label=\"no\">✗</span>".to_string(),
+                    _ => esc(v),
+                }
+            };
+            let mut t = format!("<table class=\"cmp\"><thead><tr><th>{}</th>", esc(s(m, "feature_label")));
+            for (_, k) in &cols {
+                t.push_str(&format!("<th>{}</th>", esc(s(m, k))));
+            }
+            t.push_str("</tr></thead><tbody>");
+            for i in items(m, "items") {
+                t.push_str(&format!("<tr><th scope=\"row\">{}</th>", esc(s(i, "feature"))));
+                for (c, _) in &cols {
+                    t.push_str(&format!("<td>{}</td>", cell(s(i, c))));
+                }
+                t.push_str("</tr>");
+            }
+            t.push_str("</tbody></table>");
+            format!("<section class=\"sec{alt}\"><div class=\"wrap\">{}<div class=\"cmpwrap\"{}>{t}</div></div></section>", head(m, a), aos(a, 1))
+        }
+        "timeline" => {
+            let li: String = items(m, "items")
+                .iter()
+                .enumerate()
+                .map(|(n, i)| format!("<li{}><span class=\"dot\"></span><p class=\"when\">{}</p><h3>{}</h3><div class=\"txt\">{}</div></li>", aos(a, n.min(3)), esc(s(i, "when")), esc(s(i, "title")), rich(s(i, "text"))))
+                .collect();
+            format!("<section class=\"sec{alt}\"><div class=\"wrap narrow\">{}<ol class=\"tl\">{li}</ol></div></section>", head(m, a))
+        }
+        "team" => {
+            let cards: String = items(m, "items")
+                .iter()
+                .enumerate()
+                .map(|(n, i)| {
+                    let name = s(i, "name");
+                    let initials: String = name.split_whitespace().filter_map(|w| w.chars().next()).take(2).collect::<String>().to_uppercase();
+                    let pic = if s(i, "photo").is_empty() { format!("<div class=\"av\" aria-hidden=\"true\">{}</div>", esc(&initials)) } else { format!("<img class=\"av\" src=\"{}\" alt=\"{}\" loading=\"lazy\">", esc(s(i, "photo")), esc(name)) };
+                    let body = format!("{pic}<h3>{}</h3><p class=\"role\">{}</p><p class=\"about\">{}</p>", esc(name), esc(s(i, "role")), esc(s(i, "text")));
+                    let u = clean_url(s(i, "url"));
+                    if u.is_empty() { format!("<article class=\"card tm\"{}>{body}</article>", aos(a, n)) } else { format!("<a class=\"card tm\"{} href=\"{}\">{body}</a>", aos(a, n), esc(&u)) }
+                })
+                .collect();
+            format!("<section class=\"sec{alt}\"><div class=\"wrap\">{}<div class=\"grid g3\">{cards}</div></div></section>", head(m, a))
+        }
+        "notice" => format!(
+            "<section class=\"sec slim\"><div class=\"wrap narrow\"><aside class=\"callout\"{}><div class=\"ic\">{}</div><div><h3>{}</h3><div class=\"txt\">{}</div>{}</div></aside></div></section>",
+            aos(a, 0),
+            esc(if s(m, "icon").is_empty() { "💡" } else { s(m, "icon") }),
+            esc(s(m, "title")),
+            rich(s(m, "text")),
+            button(s(m, "label"), s(m, "url"), "pri")
+        ),
+        "spacer" => {
+            let h: u32 = s(m, "size").trim().parse().unwrap_or(40u32).clamp(8, 160);
+            let line = if m.get("line").and_then(Value::as_bool).unwrap_or(false) { "<hr class=\"rule\">" } else { "" };
+            format!("<div class=\"spacer\" style=\"height:{h}px\" aria-hidden=\"true\">{line}</div>")
         }
         "video" => {
             let id: String = s(m, "youtube_id").chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').take(20).collect();
@@ -548,7 +726,8 @@ fn render_module(m: &Value, st: &Value, idx: usize) -> String {
                 String::new()
             } else {
                 format!(
-                    "<section class=\"sec{alt}\"><div class=\"wrap narrow\">{}<div class=\"video\"><iframe src=\"https://www.youtube-nocookie.com/embed/{id}\" title=\"{}\" loading=\"lazy\" allowfullscreen referrerpolicy=\"strict-origin-when-cross-origin\"></iframe></div></div></section>",
+                    "<section class=\"sec{alt}\"><div class=\"wrap narrow\"{}>{}<div class=\"video\"><iframe src=\"https://www.youtube-nocookie.com/embed/{id}\" title=\"{}\" loading=\"lazy\" allowfullscreen referrerpolicy=\"strict-origin-when-cross-origin\"></iframe></div></div></section>",
+                    aos(a, 0),
                     if s(m, "title").is_empty() { String::new() } else { format!("<h2>{}</h2>", esc(s(m, "title"))) },
                     esc(s(m, "title"))
                 )
@@ -591,6 +770,27 @@ a.dl{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(-
 .prose h3{color:var(--primary)}blockquote.card{margin:0}blockquote footer{margin-top:10px;color:var(--muted);font-size:14px}.video{position:relative;padding-top:56.25%;border-radius:14px;overflow:hidden}.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}\
 footer.bot{background:#1d1013;color:#e9dcc3;padding:36px 0 28px;font-size:14px}footer.bot a{color:#f3d58a}footer.bot .links{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:12px}\
 @media(max-width:820px){.two{grid-template-columns:1fr}.vis{order:-1}.paper{transform:none;width:240px}.burger{display:block;margin-left:auto}.brand{margin-right:0}nav.main{display:none;position:absolute;left:0;right:0;top:100%;background:var(--primary);flex-direction:column;align-items:stretch;padding:8px 14px 14px;border-bottom:3px solid var(--accent)}#mt:checked~nav.main{display:flex}header.top .wrap{position:relative}header.top .btn{display:none}.sec{padding:44px 0}.hero{padding:40px 0 48px}}";
+
+/// Extra styles: new modules, polish, motion safety. Kept apart from CSS for readability.
+const CSS_MORE: &str = "\
+html:not(.vb-js) [data-aos]{opacity:1!important;transform:none!important}\
+.card{transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}.card:hover{transform:translateY(-4px);box-shadow:0 14px 34px #0002;border-color:var(--accent)}\
+.hero{position:relative;overflow:hidden}.hero::before,.hero::after{content:'';position:absolute;border-radius:50%;background:radial-gradient(circle,#ffffff22,#0000 70%);pointer-events:none}.hero::before{width:520px;height:520px;right:-120px;top:-180px}.hero::after{width:380px;height:380px;left:-140px;bottom:-200px}.hero .wrap{position:relative;z-index:1}\
+.btn{transition:transform .2s ease,box-shadow .2s ease,filter .2s}.btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px #0003;filter:brightness(1.05)}\
+a:focus-visible,summary:focus-visible,.btn:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}\
+.head h2::after{content:'';display:block;width:56px;height:4px;border-radius:4px;background:var(--accent);margin:12px auto 0}\
+.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:13px;font-weight:700;color:var(--muted);margin:0 0 6px}\
+.split{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}.split.rev .sp-vis{order:2}.split .sp-txt h2{margin:0 0 12px}.bigic{font-size:110px;text-align:center;background:var(--alt);border:1px solid var(--line);border-radius:28px;padding:40px 10px}.sec.alt .bigic{background:var(--card)}\
+.cnts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:20px;text-align:center}.cnt b{display:block;font-size:clamp(32px,5vw,48px);color:var(--primary);line-height:1.1}.cnt span{color:var(--muted)}@media(prefers-color-scheme:dark){.cnt b{color:var(--accent)}}\
+.logos{padding:34px 0;border-bottom:1px solid var(--line)}.logos .lbl{text-transform:uppercase;letter-spacing:.12em;font-size:12px;color:var(--muted);margin:0 0 14px}.chips{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}.chip{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:600;transition:transform .2s,border-color .2s}.chip:hover{transform:translateY(-2px);border-color:var(--accent)}.chip img{height:24px;width:auto}\
+.cmpwrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--card)}.cmp{width:100%;border-collapse:collapse;min-width:480px}.cmp th,.cmp td{padding:13px 16px;text-align:center;border-bottom:1px solid var(--line)}.cmp thead th{background:var(--primary);color:#fff4d8;font-size:15px}.cmp tbody th{text-align:left;font-weight:600}.cmp tbody tr:last-child>*{border-bottom:0}.cmp tbody tr:nth-child(even){background:color-mix(in srgb,var(--alt) 55%,transparent)}.yes{color:#1d8a4a;font-weight:800;font-size:18px}.no{color:#b3261e;font-weight:800;font-size:18px}\
+.tl{list-style:none;margin:0 auto;padding:0 0 0 28px;border-left:3px solid var(--line);max-width:700px}.tl li{position:relative;padding:0 0 28px 20px}.tl .dot{position:absolute;left:-39px;top:4px;width:15px;height:15px;border-radius:50%;background:var(--accent);border:3px solid var(--bg);box-shadow:0 0 0 2px var(--accent)}.tl .when{margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.tl h3{margin:2px 0 4px}\
+.tm{text-align:center;text-decoration:none;color:var(--ink);display:block}.av{width:96px;height:96px;border-radius:50%;object-fit:cover;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;background:var(--primary);color:#fff4d8;font-size:30px;font-weight:700}.tm .role{margin:0;color:var(--muted);font-size:14px}.tm .about{margin:10px 0 0;font-size:15px}\
+.slim{padding:20px 0}.callout{display:flex;gap:16px;align-items:flex-start;background:color-mix(in srgb,var(--accent) 18%,var(--card));border:1px solid var(--accent);border-left-width:6px;border-radius:14px;padding:18px 20px}.callout .ic{font-size:30px}.callout h3{margin:0 0 4px}\
+.spacer{position:relative}.rule{border:0;border-top:1px solid var(--line);position:absolute;left:50%;top:50%;width:min(1040px,92%);transform:translateX(-50%);margin:0}\
+footer.bot{padding:44px 0 30px}footer.bot .links a{text-decoration:none;opacity:.9}footer.bot .links a:hover{opacity:1;text-decoration:underline}footer.bot .links{padding-bottom:16px;border-bottom:1px solid #ffffff22}\
+@media(max-width:820px){.split{grid-template-columns:1fr;gap:24px}.split.rev .sp-vis{order:0}.sec{padding:48px 0}}\
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}[data-aos]{opacity:1!important;transform:none!important}}";
 
 fn font_stack(st: &Value) -> &'static str {
     if s(st, "font") == "serif" {
@@ -652,7 +852,11 @@ pub fn render_page(page: &Value, cx: &Ctx) -> String {
         let ld = json!({"@context":"https://schema.org","@type":"SoftwareApplication","name":name,"applicationCategory":"LifestyleApplication","operatingSystem":"Android, Windows, macOS, Linux, Web","description":desc,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}});
         h.push_str(&format!("<script type=\"application/ld+json\">{}</script>", ld.to_string().replace('<', "\\u003c")));
     }
-    h.push_str(&format!("<style>:root{{--primary:{};--accent:{};--font:{}}}{}</style></head><body>", esc(s(st, "primary")), esc(s(st, "accent")), font_stack(st), CSS));
+    if st.get("animations").and_then(Value::as_bool).unwrap_or(true) {
+        // AOS (MIT, served from this server) + our small starter; without scripts everything simply shows
+        h.push_str("<link rel=\"stylesheet\" href=\"/assets/aos.css\"><script src=\"/assets/aos.js\"></script><script src=\"/assets/site.js\"></script>");
+    }
+    h.push_str(&format!("<style>:root{{--primary:{};--accent:{};--font:{}}}{}{}</style></head><body>", esc(s(st, "primary")), esc(s(st, "accent")), font_stack(st), CSS, CSS_MORE));
 
     if st.get("announcement_on").and_then(Value::as_bool).unwrap_or(false) && !s(st, "announcement_text").is_empty() {
         let u = clean_url(s(st, "announcement_url"));
@@ -682,11 +886,20 @@ pub fn render_page(page: &Value, cx: &Ctx) -> String {
 
     let mods = page.get("modules").and_then(Value::as_array).cloned().unwrap_or_default();
     let mut shown = 0;
+    let anim_on = st.get("animations").and_then(Value::as_bool).unwrap_or(true);
+    let default_anim = if ANIMS.contains(&s(st, "animation")) { s(st, "animation") } else { "fade-up" };
     for m in mods.iter().filter(|m| !m.get("hidden").and_then(Value::as_bool).unwrap_or(false)) {
-        let out = render_module(m, st, shown);
+        let a = match s(m, "anim") {
+            _ if !anim_on => "",
+            "none" => "",
+            "" => default_anim,
+            other if ANIMS.contains(&other) => other,
+            _ => default_anim,
+        };
+        let out = render_module(m, st, shown, a);
         if !out.is_empty() {
             // the number only matters for alternating backgrounds; hero/stats/cta do not take part
-            if !matches!(s(m, "type"), "hero" | "stats" | "cta") {
+            if !matches!(s(m, "type"), "hero" | "stats" | "cta" | "logos" | "spacer" | "notice") {
                 shown += 1;
             }
             h.push_str(&out);
@@ -765,6 +978,7 @@ fn m(v: Value) -> Value {
 pub fn default_pages() -> Vec<(&'static str, &'static str, &'static str, bool, i64, Value)> {
     let home = Value::Array(vec![
         m(json!({"type":"hero","eyebrow":"Free · Private · No sign-up","title":"A beautiful marriage biodata, ready in minutes","subtitle":"Create a traditional, print-ready biodata in English or any of 22 Indian languages. 32 templates with Lord Ganesha designs, photo, horoscope and family details – saved only on your own device.","primary_label":"Create my biodata","primary_url":"https://singhmahadev2024-spec.github.io/vivah-biodata/","secondary_label":"Download the app","secondary_url":"/download","note":"Works on Android, Windows, macOS, Linux and in your browser."})),
+        m(json!({"type":"logos","title":"Works on","items":[{"name":"Android"},{"name":"Windows"},{"name":"macOS"},{"name":"Linux"},{"name":"Any web browser"}]})),
         m(json!({"type":"stats","items":[{"value":"32","label":"Ready templates"},{"value":"23","label":"Languages"},{"value":"200+","label":"Ganesha designs"},{"value":"₹0","label":"Cost, forever"}]})),
         m(json!({"type":"features","title":"Everything a good biodata needs","subtitle":"Built for Indian families – simple for you, polished for the reader.","items":[
             {"icon":"🪔","title":"Ganesha & traditional designs","text":"Choose a top emblem and a faint Ganesha behind the text, in 200+ decorated designs and 20 colours."},
@@ -773,6 +987,7 @@ pub fn default_pages() -> Vec<(&'static str, &'static str, &'static str, bool, i
             {"icon":"👨‍👩‍👧‍👦","title":"Complete family details","text":"Brothers and sisters with spouses and occupations, up to 6 children, education, horoscope and contact."},
             {"icon":"🔒","title":"Private by design","text":"Your biodata stays on your device. Nothing is uploaded unless you choose to share it."},
             {"icon":"✏️","title":"Your own fields","text":"Add up to 6 extra fields in every section and rename them as you like."}]})),
+        m(json!({"type":"split","eyebrow":"Privacy first","title":"Your biodata stays with you","body":"Everything is created and saved on your own device. There is no account to make and nothing is uploaded unless you choose to share it.\n\n- No sign-up, no watermark\n- Share only the PDF or image you pick","icon":"🔒","label":"Read the privacy policy","url":"/privacy","reverse":false})),
         m(json!({"type":"steps","title":"Three simple steps","items":[
             {"title":"Fill in your details","text":"Pick the language, then enter personal, family, education, horoscope and contact details with easy drop-downs for dates, height and weight."},
             {"title":"Choose a template","text":"Preview live. Change the theme colour, the Ganesha design, the paper size and the font."},
@@ -864,5 +1079,32 @@ mod tests {
         let sch = schema_json();
         assert_eq!(sch.as_array().unwrap().len(), MODULES.len());
         assert!(sch[0]["fields"].as_array().unwrap().iter().any(|f| f["k"] == "title"));
+    }
+
+    #[test]
+    fn new_modules_render_escape_and_animate() {
+        let st = default_settings();
+        let mods = json!([
+            {"type":"split","title":"T <b>x</b>","body":"hi","icon":"🔒"},
+            {"type":"counters","items":[{"prefix":"₹","value":"1,200","suffix":"+","label":"<i>L</i>"}]},
+            {"type":"logos","title":"Works on","items":[{"name":"Android"}]},
+            {"type":"comparison","feature_label":"F","col_a":"A","col_b":"B","items":[{"feature":"x","a":"yes","b":"no"}]},
+            {"type":"timeline","items":[{"when":"2026","title":"Launch","text":"ok"}]},
+            {"type":"team","items":[{"name":"Asha Rao","role":"Dev"}]},
+            {"type":"notice","title":"Note","text":"hello"},
+            {"type":"spacer","size":"500","line":true}
+        ]);
+        let page = json!({"slug":"x","title":"X","status":"published","modules":clean_modules(&mods)});
+        let h = render_page(&page, &Ctx { settings: &st, nav: vec![], base: "https://example.org".into(), preview: false });
+        for needle in ["wrap split", "data-count=\"1200\"", "class=\"chips\"", "class=\"cmp\"", "class=\"tl\"", "class=\"av\"", "class=\"callout\"", "height:160px", "data-aos=\"fade-up\"", "/assets/aos.js"] {
+            assert!(h.contains(needle), "missing {needle}");
+        }
+        assert!(!h.contains("<b>x</b>") && !h.contains("<i>L</i>"));
+        let mut off = st.clone();
+        off["animations"] = json!(false);
+        let h2 = render_page(&page, &Ctx { settings: &off, nav: vec![], base: "https://example.org".into(), preview: false });
+        assert!(!h2.contains("data-aos=") && !h2.contains("/assets/aos.js"));
+        assert_eq!(clean_anim(Some(&json!("evil\" onload=x"))), "");
+        assert_eq!(clean_anim(Some(&json!("zoom-in"))), "zoom-in");
     }
 }

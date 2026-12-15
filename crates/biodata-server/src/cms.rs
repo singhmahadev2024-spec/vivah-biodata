@@ -163,7 +163,7 @@ fn settings(st: &AppState) -> Value {
 
 pub async fn site_schema(State(st): State<AppState>, h: HeaderMap) -> Response {
     guard!(st, h, false, "site_view");
-    Json(json!({ "modules": site::schema_json(), "reserved": site::RESERVED })).into_response()
+    Json(json!({ "modules": site::schema_json(), "reserved": site::RESERVED, "anims": site::ANIMS })).into_response()
 }
 
 pub async fn pages_list(State(st): State<AppState>, h: HeaderMap) -> Response {
@@ -414,6 +414,7 @@ pub async fn preview_show(State(st): State<AppState>, h: HeaderMap, Path(tok): P
 const ROUTES: &[(&str, &str, &str, &str, &str)] = &[
     ("GET", "/", "Website", "public", "Home page (the page with address “home”)"),
     ("GET", "/{page}", "Website", "public", "Any published website page"),
+    ("GET", "/assets/{name}", "Website", "public", "Bundled animation library (AOS) and site script"),
     ("GET", "/sitemap.xml", "Website", "public", "Sitemap listing published pages"),
     ("GET", "/robots.txt", "Website", "public", "Search-engine rules (follows the “allow indexing” setting)"),
     ("GET", "/preview/{token}", "Website", "site_view", "Preview of an unsaved page (expires after 10 minutes)"),
@@ -488,7 +489,7 @@ fn html_response(code: StatusCode, body: String, cacheable: bool) -> Response {
     let h = r.headers_mut();
     h.insert(
         "content-security-policy",
-        "default-src 'none'; img-src https: data: 'self'; style-src 'unsafe-inline'; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+        "default-src 'none'; script-src 'self'; img-src https: data: 'self'; style-src 'self' 'unsafe-inline'; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
             .parse()
             .unwrap(),
     );
@@ -562,6 +563,22 @@ pub fn seed(st: &AppState) {
     for (slug, title, desc, in_nav, order, modules) in site::default_pages() {
         let _ = st.db.save_page(None, slug, title, desc, "published", in_nav, order, &modules.to_string(), "system", now());
     }
+}
+
+/// Static files for the public site (AOS 2.3.4, MIT, plus our small starter script).
+pub async fn asset(State(st): State<AppState>, h: HeaderMap, Path(name): Path<String>) -> Response {
+    let (ct, body) = match name.as_str() {
+        "aos.js" => ("text/javascript; charset=utf-8", include_str!("assets/aos.js")),
+        "aos.css" => ("text/css; charset=utf-8", include_str!("assets/aos.css")),
+        "site.js" => ("text/javascript; charset=utf-8", include_str!("assets/site.js")),
+        "AOS-LICENSE.txt" => ("text/plain; charset=utf-8", include_str!("assets/AOS-LICENSE.txt")),
+        _ => return not_found(State(st), h).await,
+    };
+    (
+        [(header::CONTENT_TYPE, ct), (header::CACHE_CONTROL, "public, max-age=86400"), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")],
+        body,
+    )
+        .into_response()
 }
 
 #[cfg(test)]

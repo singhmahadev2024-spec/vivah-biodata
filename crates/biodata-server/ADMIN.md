@@ -31,3 +31,7 @@ Only add testimonials from real users.
 ## Environment
 `ADMIN_PASSWORD` (≥10 chars, required), `PORT`, `DATABASE_PATH`, `RETENTION_DAYS` (activity data only; pages, accounts and
 earnings are kept), `COOKIE_SECURE`, `MAX_EVENTS`. Set `site_url` in Site settings to your public address for correct canonical links and sitemap.
+
+## Animations and more modules
+
+New modules: split (text + picture), counters, logos, comparison, timeline, team, notice, spacer. Animations use AOS (bundled at `/assets/`, no external requests): choose a site default under Site settings → Animations and override it per module ("Scroll animation"). Pages show everything without JavaScript or with reduced motion.
