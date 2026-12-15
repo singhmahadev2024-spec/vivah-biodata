@@ -51,12 +51,42 @@ input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-r
 .pos{color:#17692f}.neg{color:#b3261e}
 form.add{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .scroll{overflow-x:auto}
+.who{color:#fff3d6;opacity:.85;font-size:13px}
+nav{flex:1 1 100%;order:5}
+h3{font-size:14px;margin:14px 0 6px;color:var(--maroon)}
+label.f{display:block;margin:8px 0}
+label.f>span{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
+label.f input[type=text],label.f input[type=url],label.f input[type=number],label.f input[type=password],label.f select,label.f textarea{width:100%}
+textarea{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:8px;width:100%;min-height:90px;resize:vertical}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 14px}
+.mod{background:#fff;border:1px solid var(--line);border-radius:12px;margin:10px 0}
+.mod>.mh{display:flex;gap:6px;align-items:center;padding:8px 10px;background:#fbf6ea;border-radius:12px 12px 0 0;flex-wrap:wrap}
+.mod>.mh b{flex:1;color:var(--maroon)}
+.mod>.mb{padding:4px 12px 12px}
+.mod.off{opacity:.6}
+.mod.shut>.mb{display:none}
+.mod.shut>.mh{border-radius:12px}
+.li{border:1px dashed var(--line);border-radius:10px;padding:2px 10px 8px;margin:8px 0;background:#fffdf7}
+.li>.lh{display:flex;gap:6px;align-items:center;margin-top:6px}
+.li>.lh b{flex:1;font-size:12px;color:var(--muted)}
+button.sm{padding:2px 8px;font-size:12px}
+button.primary{background:var(--maroon);color:#fff;border-color:var(--maroon)}
+.sticky{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:8px}
+.pill.pub{background:#e8f6ec;color:#17692f}
+.pill.dft{background:#fff1d6;color:#8a5a00}
+.pill.off{background:#eee;color:#666}
+.help{font-size:12px;color:var(--muted)}
+.chk{display:inline-flex;gap:6px;align-items:center;margin-right:12px}
+.perm{display:inline-block;margin:1px 3px 1px 0}
+.ok{color:#17692f}.no{color:#b3261e}
+.thumb{max-height:48px;max-width:120px;vertical-align:middle;border:1px solid var(--line);border-radius:6px;margin-left:8px}
 </style>
 </head>
 <body>
 <div id="login">
   <h1>🪔 Vivah Biodata – Admin</h1>
-  <div class="mono" style="color:#7b6a5e">Sign in to view and manage activity data</div>
+  <div class="mono" style="color:#7b6a5e">Sign in to manage activity data and the website</div>
+  <input id="un" type="text" placeholder="Username (empty = owner account)" autocomplete="username" autocapitalize="off">
   <input id="pw" type="password" placeholder="Admin password" autocomplete="current-password">
   <div id="lerr" class="err"></div>
   <button id="go">Sign in</button>
@@ -64,6 +94,7 @@ form.add{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12
 <div id="app" class="hide">
   <header>
     <h1>🪔 Vivah Biodata – Admin</h1>
+    <span id="who" class="who" title="Signed in as"></span>
     <span id="livepill" class="livepill" title="Visitors active in the last 5 minutes">● – live</span>
     <nav id="tabs"></nav>
     <button id="out">Sign out</button>
@@ -71,5 +102,6 @@ form.add{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12
   <main id="view"></main>
 </div>
 <script src="/admin.js"></script>
+<script src="/site-admin.js"></script>
 </body>
 </html>

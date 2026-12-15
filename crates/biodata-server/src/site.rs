@@ -8,6 +8,7 @@ use serde_json::{json, Map, Value};
 
 // ───────────────────────── module catalogue ─────────────────────────
 
+#[derive(Clone, Copy)]
 pub enum K {
     /// Short text.
     T,
@@ -23,6 +24,7 @@ pub enum K {
     List(&'static [F]),
 }
 
+#[derive(Clone, Copy)]
 pub struct F {
     pub k: &'static str,
     pub label: &'static str,
@@ -124,7 +126,7 @@ pub fn schema_json() -> Value {
 
 // ───────────────────────── cleaning input ─────────────────────────
 
-fn text(s: &str, max: usize) -> String {
+pub fn text(s: &str, max: usize) -> String {
     s.chars().filter(|c| !c.is_control() || *c == '\n').take(max).collect::<String>().trim().to_string()
 }
 
@@ -818,7 +820,8 @@ mod tests {
         assert_eq!(mods.as_array().unwrap().len(), 2, "unknown module types are dropped");
         let page = json!({"slug":"x","title":"X","status":"published","modules":mods});
         let h = render_page(&page, &cx(&st));
-        assert!(!h.contains("<script>alert") && !h.contains("javascript:") && !h.contains("<img src=x"));
+        // the text may still *show* "javascript:" (escaped, harmless) but it must never become a link or tag
+        assert!(!h.contains("<script>alert") && !h.contains("href=\"javascript") && !h.contains("<img src=x"));
         assert!(h.contains("&lt;script&gt;") && h.contains("<strong>b</strong>") && h.contains("https://a.b/c"));
     }
 

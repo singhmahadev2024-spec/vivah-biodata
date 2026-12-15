@@ -3,6 +3,8 @@
   var $ = function (id) { return document.getElementById(id); };
   var HDR = { "x-requested-with": "admin", "content-type": "application/json" };
   var cfg = { retention_seconds: 604800 };
+  var me = { name: "", perms: [] };
+  function can(p) { return !p || me.perms.indexOf(p) >= 0; }
   var tab = "overview", timer = null;
 
   function api(method, url, body) {
@@ -81,7 +83,7 @@
     var t = el("table");
     t.appendChild(el("tr", {}, [el("th", { text: "Time" }), el("th", { text: "Event" }), el("th", { text: "Details" })].concat(withSession ? [el("th", { text: "Session" })] : [], [el("th", { text: "" })])));
     rows.forEach(function (e) {
-      var del = el("button", { "class": "danger", text: "Delete", on: { click: function () { api("DELETE", "/api/admin/events/" + e.id).then(render); } } });
+      var del = can("delete") ? el("button", { "class": "danger", text: "Delete", on: { click: function () { api("DELETE", "/api/admin/events/" + e.id).then(render); } } }) : el("span");
       t.appendChild(el("tr", {}, [el("td", { text: when(e.ts), title: ago(e.ts) }), el("td", {}, [el("span", { "class": "pill", text: e.name })]), el("td", { "class": "mono", text: props(e.props) })]
         .concat(withSession ? [el("td", { "class": "mono", text: e.session.slice(0, 10) + "…" })] : [], [el("td", {}, [del])])));
     });
@@ -112,7 +114,7 @@
       t.appendChild(el("tr", {}, ["Session", "Platform", "Lang", "App", "First seen", "Last seen", "Events", "Auto-delete in", ""].map(function (h) { return el("th", { text: h }); })));
       rows.forEach(function (s) {
         var open = el("button", { text: "View", on: { click: function () { openSession = s.id; render(); } } });
-        var del = el("button", { "class": "danger", text: "Delete", on: { click: function () { if (confirm("Delete this session and all its events?")) api("DELETE", "/api/admin/sessions/" + encodeURIComponent(s.id)).then(render); } } });
+        var del = can("delete") ? el("button", { "class": "danger", text: "Delete", on: { click: function () { if (confirm("Delete this session and all its events?")) api("DELETE", "/api/admin/sessions/" + encodeURIComponent(s.id)).then(render); } } }) : el("span");
         t.appendChild(el("tr", {}, [el("td", { "class": "mono", text: s.id.slice(0, 12) + "…" }), el("td", { text: s.platform }), el("td", { text: s.lang }), el("td", { text: s.version }),
           el("td", { text: when(s.first_seen) }), el("td", { text: when(s.last_seen), title: ago(s.last_seen) }), el("td", { text: String(s.events) }), el("td", { text: left(s.last_seen) }), el("td", {}, [open, " ", del])]));
       });
@@ -124,7 +126,7 @@
     return api("GET", "/api/admin/events?limit=1000&session=" + encodeURIComponent(openSession)).then(function (rows) {
       v.textContent = "";
       var back = el("button", { text: "← All sessions", on: { click: function () { openSession = null; render(); } } });
-      var del = el("button", { "class": "danger", text: "Delete whole session", on: { click: function () { if (confirm("Delete this session and all its events?")) api("DELETE", "/api/admin/sessions/" + encodeURIComponent(openSession)).then(function () { openSession = null; render(); }); } } });
+      var del = !can("delete") ? el("span") : el("button", { "class": "danger", text: "Delete whole session", on: { click: function () { if (confirm("Delete this session and all its events?")) api("DELETE", "/api/admin/sessions/" + encodeURIComponent(openSession)).then(function () { openSession = null; render(); }); } } });
       v.appendChild(el("div", { "class": "tools" }, [back, del, el("span", { "class": "mono", text: openSession })]));
       v.appendChild(eventsTable(rows, false));
     });
@@ -138,6 +140,7 @@
         el("p", { text: "Retention: " + Math.round(c.retention_seconds / 86400 * 10) / 10 + " days. The server checks every 10 minutes and deletes older sessions and events." }),
         el("p", { text: "Last clean-up: " + when(c.last_purge) + " – removed " + c.last_purge_removed.events + " events, " + c.last_purge_removed.sessions + " sessions." })]));
       v.appendChild(el("p"));
+      if (!can("delete")) return;
       var hrs = el("input", { type: "number", value: "24", min: "0", style: "width:90px" });
       v.appendChild(el("div", { "class": "card" }, [
         el("h2", { text: "Manage data" }),
@@ -169,7 +172,7 @@
         e.preventDefault();
         api("POST", "/api/admin/earnings", { amount: Number(amount.value), source: source.value, note: note.value }).then(function () { render(); }).catch(function (er) { alert("Could not add: " + er.message); });
       });
-      v.appendChild(el("div", { "class": "card" }, [el("h2", { text: "Add an earning (use a negative amount for a refund)" }), f]));
+      if (can("edit")) v.appendChild(el("div", { "class": "card" }, [el("h2", { text: "Add an earning (use a negative amount for a refund)" }), f]));
       var g = el("div", { "class": "grid2", style: "margin-top:12px" });
       g.appendChild(bars("By source (₹)", m.by_source.map(function (x) { return { key: x.key, n: Math.round(x.n / 100) }; })));
       g.appendChild(bars("Per day, last 30 days (₹)", m.daily.map(function (x) { return { key: x.key, n: Math.round(x.n / 100) }; })));
@@ -177,7 +180,7 @@
       var t = el("table", { style: "margin-top:12px" }, [el("tr", {}, ["When", "Amount", "Source", "Note", ""].map(function (h) { return el("th", { text: h }); }))]);
       r.items.forEach(function (it) {
         t.appendChild(el("tr", {}, [el("td", { text: when(it.ts) }), el("td", { "class": it.amount < 0 ? "neg" : "pos", text: inr(it.amount) }), el("td", { text: it.source }), el("td", { text: it.note }),
-          el("td", {}, [el("button", { "class": "danger", text: "Delete", on: { click: function () { if (confirm("Delete this earning entry?")) api("DELETE", "/api/admin/earnings/" + it.id).then(render); } } })])]));
+          el("td", {}, [!can("delete") ? el("span") : el("button", { "class": "danger", text: "Delete", on: { click: function () { if (confirm("Delete this earning entry?")) api("DELETE", "/api/admin/earnings/" + it.id).then(render); } } })])]));
       });
       if (!r.items.length) t.appendChild(el("tr", {}, [el("td", { colspan: "5", text: "No earnings recorded yet." })]));
       v.appendChild(el("div", { "class": "scroll" }, [t]));
@@ -189,27 +192,44 @@
     api("GET", "/api/admin/live").then(function (l) { $("livepill").textContent = "● " + l.now + " live"; }).catch(function () {});
   }
 
-  var TABS = [["overview", "Overview", overview], ["live", "Live events", live], ["sessions", "Sessions", sessions], ["earnings", "Earnings", earnings], ["data", "Data & retention", data]];
+  var TABS = [["overview", "Overview", overview, "view"], ["live", "Live events", live, "view"], ["sessions", "Sessions", sessions, "view"], ["earnings", "Earnings", earnings, "view"], ["data", "Data & retention", data, "view"]];
+  // other scripts (the website editor, accounts…) add their own tabs before the data tab
+  function addTab(id, label, fn, perm) { TABS.splice(TABS.length - 1, 0, [id, label, fn, perm]); }
   function render() {
     var v = $("view"), t = $("tabs");
     t.textContent = "";
-    TABS.forEach(function (x) { t.appendChild(el("button", { text: x[1], "class": x[0] === tab ? "on" : "", on: { click: function () { tab = x[0]; openSession = null; render(); } } })); });
+    var shown = TABS.filter(function (x) { return can(x[3]); });
+    if (!shown.length) { v.textContent = "Your account has no permissions yet – ask the owner."; return; }
+    if (!shown.some(function (x) { return x[0] === tab; })) tab = shown[0][0];
+    shown.forEach(function (x) { t.appendChild(el("button", { text: x[1], "class": x[0] === tab ? "on" : "", on: { click: function () { tab = x[0]; openSession = null; render(); } } })); });
     stop();
-    var fn = TABS.filter(function (x) { return x[0] === tab; })[0][2];
+    var fn = shown.filter(function (x) { return x[0] === tab; })[0][2];
     fn(v).catch(function (e) { if (e.message !== "login") v.textContent = "Error: " + e.message; });
     if (tab === "overview" || tab === "live") timer = setInterval(function () { fn(v).catch(function () {}); }, 10000);
   }
 
+  function start(c) { cfg = c; me = c.me || me; $("who").textContent = me.name; showApp(); render(); }
+
   function login() {
     $("lerr").textContent = "";
-    fetch("/api/admin/login", { method: "POST", headers: HDR, credentials: "same-origin", body: JSON.stringify({ password: $("pw").value }) })
+    fetch("/api/admin/login", { method: "POST", headers: HDR, credentials: "same-origin", body: JSON.stringify({ username: $("un").value, password: $("pw").value }) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); }); })
-      .then(function () { $("pw").value = ""; showApp(); return api("GET", "/api/admin/config").then(function (c) { cfg = c; render(); }); })
+      .then(function () { $("pw").value = ""; return api("GET", "/api/admin/config").then(start); })
       .catch(function (e) { $("lerr").textContent = e.message; });
   }
 
   $("go").addEventListener("click", login);
   $("pw").addEventListener("keydown", function (e) { if (e.key === "Enter") login(); });
+  $("un").addEventListener("keydown", function (e) { if (e.key === "Enter") $("pw").focus(); });
   $("out").addEventListener("click", function () { api("POST", "/api/admin/logout").catch(function () {}).then(showLogin); });
-  api("GET", "/api/admin/config").then(function (c) { cfg = c; showApp(); render(); }).catch(function () { showLogin(); });
+
+  window.VB = {
+    api: api, el: el, when: when, ago: ago, can: can, bars: bars, render: render, addTab: addTab,
+    me: function () { return me; },
+    go: function (id) { tab = id; openSession = null; render(); }
+  };
+  // start once every script (including the website editor) has registered its tabs
+  document.addEventListener("DOMContentLoaded", function () {
+    api("GET", "/api/admin/config").then(start).catch(function () { showLogin(); });
+  });
 })();

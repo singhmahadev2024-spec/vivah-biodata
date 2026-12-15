@@ -2,14 +2,28 @@
 //!
 //! * `POST /api/events` – called by the apps (only after the user agreed to share usage statistics).
 //!   Stores event names and a few small properties, never the biodata itself.
-//! * `/admin` – password-protected panel: overview, live events, sessions, delete / purge, CSV export.
+//! * `/admin` – sign-in protected panel: overview, live events, sessions, delete / purge, CSV export,
+//!   earnings, accounts with permissions, audit log, and the website editor (pages made of modules).
+//! * `/` and `/<page>` – the public marketing website, rendered from the pages edited in the admin panel.
 //! * Everything older than `RETENTION_DAYS` (default 7) is deleted automatically.
 //!
-//! Environment: `ADMIN_PASSWORD` (required, ≥ 10 chars), `PORT` (8080), `DATABASE_PATH`
+//! Environment: `ADMIN_PASSWORD` (required, ≥ 10 chars; the always-present "owner" account), `PORT` (8080), `DATABASE_PATH`
 //! (vivah-admin.db), `RETENTION_DAYS` (7), `COOKIE_SECURE` (1; set 0 only for plain-http testing),
 //! `MAX_EVENTS` (500000).
 
+macro_rules! guard {
+    ($st:expr, $h:expr, $m:expr, $p:expr) => {
+        match authed(&$st, &$h, $m, $p) {
+            Ok(w) => w,
+            Err(e) => return e,
+        }
+    };
+}
+
+mod auth;
+mod cms;
 mod db;
+mod site;
 
 use axum::{
     extract::{DefaultBodyLimit, Path, Query, State},
@@ -29,6 +43,7 @@ use std::{
 
 const ADMIN_HTML: &str = include_str!("admin.html");
 const ADMIN_JS: &str = include_str!("admin.js");
+const SITE_ADMIN_JS: &str = include_str!("site-admin.js");
 
 pub struct Config {
     pub password: String,
@@ -37,9 +52,31 @@ pub struct Config {
     pub max_events: i64,
 }
 
+/// Who is signed in and what they may do.
+#[derive(Clone)]
+pub struct Principal {
+    /// 0 = the owner account from `ADMIN_PASSWORD`.
+    pub uid: i64,
+    pub name: String,
+    pub perms: Vec<String>,
+}
+
+impl Principal {
+    pub fn can(&self, p: &str) -> bool {
+        p.is_empty() || self.perms.iter().any(|x| x == p)
+    }
+}
+
+struct Session {
+    exp: i64,
+    who: Principal,
+}
+
 #[derive(Default)]
 struct Guards {
-    tokens: HashMap<String, i64>,
+    tokens: HashMap<String, Session>,
+    /// Unsaved pages shown by "Preview": token -> (expires, page).
+    previews: HashMap<String, (i64, Value)>,
     login_fails: Vec<i64>,
     per_session: HashMap<String, (i64, u32)>,
     last_purge: i64,
@@ -185,22 +222,37 @@ fn cookie_token(h: &HeaderMap) -> Option<String> {
     c.split(';').filter_map(|p| p.trim().strip_prefix("vb_admin=")).next().map(str::to_string)
 }
 
-fn authed(st: &AppState, h: &HeaderMap, mutating: bool) -> Result<(), Response> {
+pub(crate) fn authed(st: &AppState, h: &HeaderMap, mutating: bool, perm: &str) -> Result<Principal, Response> {
     if mutating && h.get("x-requested-with").and_then(|v| v.to_str().ok()) != Some("admin") {
         return Err(err(StatusCode::FORBIDDEN, "missing header"));
     }
     let tok = cookie_token(h).ok_or_else(|| err(StatusCode::UNAUTHORIZED, "login required"))?;
     let t = now();
-    let mut g = st.guards.lock().unwrap_or_else(|e| e.into_inner());
-    g.tokens.retain(|_, exp| *exp > t);
-    match g.tokens.get(&tok) {
-        Some(exp) if *exp > t => Ok(()),
-        _ => Err(err(StatusCode::UNAUTHORIZED, "login required")),
+    let who = {
+        let mut g = st.guards.lock().unwrap_or_else(|e| e.into_inner());
+        g.tokens.retain(|_, s| s.exp > t);
+        g.tokens.get(&tok).map(|s| s.who.clone())
+    };
+    let who = who.ok_or_else(|| err(StatusCode::UNAUTHORIZED, "login required"))?;
+    if !who.can(perm) {
+        return Err(err(StatusCode::FORBIDDEN, "your account is not allowed to do this"));
     }
+    Ok(who)
+}
+
+fn tidy(s: &str, max: usize) -> String {
+    s.chars().filter(|c| !c.is_control()).take(max).collect()
+}
+
+/// Adds a line to the audit trail (who did what).
+pub(crate) fn audit(st: &AppState, who: &str, action: &str, detail: &str) {
+    st.db.add_audit(now(), &tidy(who, 40), action, &tidy(detail, 200));
 }
 
 #[derive(Deserialize)]
 struct Login {
+    #[serde(default)]
+    username: String,
     password: String,
 }
 
@@ -216,13 +268,33 @@ async fn login(State(st): State<AppState>, headers: HeaderMap, Json(l): Json<Log
             return err(StatusCode::TOO_MANY_REQUESTS, "too many attempts – wait 10 minutes");
         }
     }
-    if !ct_eq(&l.password, &st.cfg.password) {
+    let uname = l.username.trim().to_lowercase();
+    let who: Option<Principal> = if uname.is_empty() || uname == "owner" {
+        ct_eq(&l.password, &st.cfg.password).then(|| Principal { uid: 0, name: "owner".into(), perms: auth::PERMS.iter().map(|p| p.to_string()).collect() })
+    } else {
+        match st.db.user_by_name(&uname) {
+            Some((id, pw, role, perms, disabled)) => {
+                let ok = auth::verify_password(&l.password, &pw);
+                (ok && !disabled).then(|| {
+                    st.db.touch_login(id, t);
+                    Principal { uid: id, name: uname.clone(), perms: auth::effective(&role, &perms) }
+                })
+            }
+            None => {
+                auth::verify_password(&l.password, "none");
+                None
+            }
+        }
+    };
+    let Some(who) = who else {
         st.guards.lock().unwrap_or_else(|e| e.into_inner()).login_fails.push(t);
+        audit(&st, "-", "login_failed", &format!("account: {}", if uname.is_empty() { "owner" } else { &uname }));
         tokio::time::sleep(Duration::from_millis(600)).await;
-        return err(StatusCode::UNAUTHORIZED, "wrong password");
-    }
+        return err(StatusCode::UNAUTHORIZED, "wrong username or password");
+    };
     let tok = rand_hex(32);
-    st.guards.lock().unwrap_or_else(|e| e.into_inner()).tokens.insert(tok.clone(), t + 12 * 3600);
+    audit(&st, &who.name, "login", "");
+    st.guards.lock().unwrap_or_else(|e| e.into_inner()).tokens.insert(tok.clone(), Session { exp: t + 12 * 3600, who });
     let secure = if st.cfg.cookie_secure { "; Secure" } else { "" };
     (
         [(header::SET_COOKIE, format!("vb_admin={tok}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200{secure}"))],
@@ -240,18 +312,12 @@ async fn logout(State(st): State<AppState>, headers: HeaderMap) -> Response {
 
 // ───────────────────────── admin API ─────────────────────────
 
-macro_rules! guard {
-    ($st:expr, $h:expr, $m:expr) => {
-        if let Err(e) = authed(&$st, &$h, $m) {
-            return e;
-        }
-    };
-}
-
 async fn config(State(st): State<AppState>, h: HeaderMap) -> Response {
-    guard!(st, h, false);
+    let who = guard!(st, h, false, "");
     let g = st.guards.lock().unwrap_or_else(|e| e.into_inner());
     Json(json!({
+        "me": { "uid": who.uid, "name": who.name, "perms": who.perms },
+        "all_perms": auth::PERMS,
         "retention_seconds": st.cfg.retention_secs,
         "last_purge": g.last_purge,
         "last_purge_removed": { "events": g.last_purge_removed.0, "sessions": g.last_purge_removed.1 },
@@ -261,12 +327,12 @@ async fn config(State(st): State<AppState>, h: HeaderMap) -> Response {
 }
 
 async fn live(State(st): State<AppState>, h: HeaderMap) -> Response {
-    guard!(st, h, false);
+    guard!(st, h, false, "view");
     Json(st.db.live(now())).into_response()
 }
 
 async fn stats(State(st): State<AppState>, h: HeaderMap) -> Response {
-    guard!(st, h, false);
+    guard!(st, h, false, "view");
     Json(st.db.stats(now())).into_response()
 }
 
@@ -280,25 +346,27 @@ struct ListQ {
 }
 
 async fn sessions(State(st): State<AppState>, h: HeaderMap, Query(q): Query<ListQ>) -> Response {
-    guard!(st, h, false);
+    guard!(st, h, false, "view");
     let rows = st.db.sessions(q.q.as_deref().unwrap_or(""), q.limit.unwrap_or(50).clamp(1, 200), q.offset.unwrap_or(0).max(0));
     Json(rows).into_response()
 }
 
 async fn events(State(st): State<AppState>, h: HeaderMap, Query(q): Query<ListQ>) -> Response {
-    guard!(st, h, false);
+    guard!(st, h, false, "view");
     let name = q.name.as_deref().filter(|s| !s.is_empty());
     let session = q.session.as_deref().filter(|s| !s.is_empty());
     Json(st.db.events(session, name, q.limit.unwrap_or(100).clamp(1, 1000))).into_response()
 }
 
 async fn del_session(State(st): State<AppState>, h: HeaderMap, Path(id): Path<String>) -> Response {
-    guard!(st, h, true);
+    let who = guard!(st, h, true, "delete");
+    audit(&st, &who.name, "delete_session", &id);
     Json(json!({ "deleted": st.db.delete_session(&id) })).into_response()
 }
 
 async fn del_event(State(st): State<AppState>, h: HeaderMap, Path(id): Path<i64>) -> Response {
-    guard!(st, h, true);
+    let who = guard!(st, h, true, "delete");
+    audit(&st, &who.name, "delete_event", &id.to_string());
     Json(json!({ "deleted": st.db.delete_event(id) })).into_response()
 }
 
@@ -310,12 +378,13 @@ struct PurgeReq {
 }
 
 async fn purge(State(st): State<AppState>, h: HeaderMap, Json(p): Json<PurgeReq>) -> Response {
-    guard!(st, h, true);
+    let who = guard!(st, h, true, "delete");
     let (e, s) = match p.mode.as_str() {
         "all" => st.db.delete_all(),
         "older_than_hours" => st.db.purge_before(now() - p.hours.unwrap_or(24).clamp(0, 24 * 365) * 3600),
         _ => return err(StatusCode::BAD_REQUEST, "bad mode"),
     };
+    audit(&st, &who.name, "purge", &format!("{} ({} events, {} sessions)", p.mode, e, s));
     Json(json!({ "events": e, "sessions": s })).into_response()
 }
 
@@ -328,7 +397,7 @@ fn csv_cell(s: &str) -> String {
 }
 
 async fn export_csv(State(st): State<AppState>, h: HeaderMap) -> Response {
-    guard!(st, h, false);
+    guard!(st, h, false, "view");
     let mut out = String::from("id,time_utc,session,name,props\n");
     for e in st.db.events(None, None, 1000).into_iter().rev() {
         out.push_str(&format!("{},{},{},{},{}\n", e.id, e.ts, csv_cell(&e.session), csv_cell(&e.name), csv_cell(&e.props.to_string())));
@@ -339,7 +408,7 @@ async fn export_csv(State(st): State<AppState>, h: HeaderMap) -> Response {
 // ───────────────────────── earnings ─────────────────────────
 
 async fn earnings_list(State(st): State<AppState>, h: HeaderMap) -> Response {
-    guard!(st, h, false);
+    guard!(st, h, false, "view");
     Json(json!({ "summary": st.db.earnings_summary(now()), "items": st.db.earnings(500) })).into_response()
 }
 
@@ -354,7 +423,7 @@ struct NewEarning {
 }
 
 async fn earnings_add(State(st): State<AppState>, h: HeaderMap, Json(e): Json<NewEarning>) -> Response {
-    guard!(st, h, true);
+    let who = guard!(st, h, true, "edit");
     if !e.amount.is_finite() || e.amount.abs() > 100_000_000.0 || e.amount == 0.0 {
         return err(StatusCode::BAD_REQUEST, "amount must be a non-zero number");
     }
@@ -366,18 +435,22 @@ async fn earnings_add(State(st): State<AppState>, h: HeaderMap, Json(e): Json<Ne
     let ts = e.ts.filter(|x| *x > 1_000_000_000 && *x <= t + 86_400).unwrap_or(t);
     let paise = (e.amount * 100.0).round() as i64;
     match st.db.add_earning(ts, paise, &source, &clean(&e.note.unwrap_or_default(), 200)) {
-        Some(id) => Json(json!({ "ok": true, "id": id })).into_response(),
+        Some(id) => {
+            audit(&st, &who.name, "earning_add", &format!("{source} {:.2}", e.amount));
+            Json(json!({ "ok": true, "id": id })).into_response()
+        }
         None => err(StatusCode::INTERNAL_SERVER_ERROR, "storage error"),
     }
 }
 
 async fn earnings_del(State(st): State<AppState>, h: HeaderMap, Path(id): Path<i64>) -> Response {
-    guard!(st, h, true);
+    let who = guard!(st, h, true, "delete");
+    audit(&st, &who.name, "earning_delete", &id.to_string());
     Json(json!({ "deleted": st.db.delete_earning(id) })).into_response()
 }
 
 async fn earnings_csv(State(st): State<AppState>, h: HeaderMap) -> Response {
-    guard!(st, h, false);
+    guard!(st, h, false, "view");
     let mut out = String::from("id,time_utc,amount_inr,source,note\n");
     for e in st.db.earnings(100_000) {
         out.push_str(&format!(
@@ -393,7 +466,7 @@ async fn earnings_csv(State(st): State<AppState>, h: HeaderMap) -> Response {
 
 fn secure_headers(mut r: Response) -> Response {
     let h = r.headers_mut();
-    h.insert("content-security-policy", "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'".parse().unwrap());
+    h.insert("content-security-policy", "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data: https:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'".parse().unwrap());
     h.insert("x-content-type-options", "nosniff".parse().unwrap());
     h.insert("referrer-policy", "no-referrer".parse().unwrap());
     h.insert("cache-control", "no-store".parse().unwrap());
@@ -409,20 +482,42 @@ async fn admin_js() -> Response {
     secure_headers(([(header::CONTENT_TYPE, "text/javascript; charset=utf-8")], ADMIN_JS).into_response())
 }
 
-async fn root() -> Response {
-    ([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], "Vivah Biodata Maker server. Admin panel: /admin\n").into_response()
+async fn site_admin_js() -> Response {
+    secure_headers(([(header::CONTENT_TYPE, "text/javascript; charset=utf-8")], SITE_ADMIN_JS).into_response())
 }
 
 async fn healthz() -> &'static str {
     "ok"
 }
 
+/// Page and settings uploads are larger than activity events.
+fn big() -> DefaultBodyLimit {
+    DefaultBodyLimit::max(1024 * 1024)
+}
+
 pub fn app(st: AppState) -> Router {
     Router::new()
-        .route("/", get(root))
+        .route("/", get(cms::public_home))
+        .route("/{page}", get(cms::public_page))
+        .route("/sitemap.xml", get(cms::sitemap_xml))
+        .route("/robots.txt", get(cms::robots_txt))
+        .route("/preview/{token}", get(cms::preview_show))
         .route("/healthz", get(healthz))
         .route("/admin", get(admin_page))
         .route("/admin.js", get(admin_js))
+        .route("/site-admin.js", get(site_admin_js))
+        .route("/api/admin/users", get(cms::users_list).post(cms::users_add))
+        .route("/api/admin/users/{id}", axum::routing::put(cms::users_update).delete(cms::users_delete))
+        .route("/api/admin/audit", get(cms::audit_list))
+        .route("/api/admin/routes", get(cms::routes_list))
+        .route("/api/admin/site/schema", get(cms::site_schema))
+        .route("/api/admin/site/pages", get(cms::pages_list).merge(post(cms::page_create).layer(big())))
+        .route("/api/admin/site/pages/{id}", get(cms::page_get).merge(axum::routing::put(cms::page_update).layer(big())).delete(cms::page_delete))
+        .route("/api/admin/site/pages/{id}/duplicate", post(cms::page_duplicate))
+        .route("/api/admin/site/pages/{id}/revisions", get(cms::revisions_list))
+        .route("/api/admin/site/revisions/{id}/restore", post(cms::revision_restore))
+        .route("/api/admin/site/settings", get(cms::settings_get).merge(axum::routing::put(cms::settings_put).layer(big())))
+        .route("/api/admin/site/preview", post(cms::preview_create).layer(big()))
         .route("/api/events", post(ingest).options(preflight))
         .route("/api/admin/login", post(login))
         .route("/api/admin/logout", post(logout))
@@ -438,6 +533,7 @@ pub fn app(st: AppState) -> Router {
         .route("/api/admin/earnings/{id}", delete(earnings_del))
         .route("/api/admin/earnings.csv", get(earnings_csv))
         .route("/api/admin/export.csv", get(export_csv))
+        .fallback(cms::not_found)
         .layer(DefaultBodyLimit::max(64 * 1024))
         .with_state(st)
 }
@@ -478,6 +574,7 @@ async fn main() {
         std::process::exit(2);
     });
     let st = new_state(db, cfg);
+    cms::seed(&st);
     run_purge(&st);
     let bg = st.clone();
     tokio::spawn(async move {
@@ -582,11 +679,13 @@ mod tests {
         h.insert(header::COOKIE, "a=1; vb_admin=tok123; b=2".parse().unwrap());
         assert_eq!(cookie_token(&h).as_deref(), Some("tok123"));
         let st = state(60);
-        assert!(authed(&st, &h, false).is_err());
-        st.guards.lock().unwrap().tokens.insert("tok123".into(), now() + 100);
-        assert!(authed(&st, &h, false).is_ok());
-        assert!(authed(&st, &h, true).is_err(), "mutating calls need the header");
+        assert!(authed(&st, &h, false, "").is_err());
+        let who = Principal { uid: 7, name: "asha".into(), perms: vec!["view".into()] };
+        st.guards.lock().unwrap().tokens.insert("tok123".into(), Session { exp: now() + 100, who });
+        assert!(authed(&st, &h, false, "view").is_ok());
+        assert!(authed(&st, &h, false, "delete").is_err(), "this account has no delete right");
+        assert!(authed(&st, &h, true, "view").is_err(), "mutating calls need the header");
         h.insert("x-requested-with", "admin".parse().unwrap());
-        assert!(authed(&st, &h, true).is_ok());
+        assert!(authed(&st, &h, true, "view").is_ok());
     }
 }

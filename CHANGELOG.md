@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **Admin panel:** team accounts with roles and fine-grained permissions (view / edit / delete activity, view / edit / publish the website, manage accounts), an audit log of every admin action, and an overview of all server routes.
+- **Marketing website:** the server now serves a professional, mobile-friendly site (Home, Download, Contact, Privacy) built from editable modules. Edit pages, add/reorder/hide modules, preview, publish, and restore earlier versions from the admin panel; site-wide branding, links and SEO are editable too.
 - **Android: PDF now saves reliably.** “PDF file” builds a real, text-selectable PDF inside the app (no print dialog, no need to open the preview first) and saves it to Downloads/Vivah Biodata. If a phone cannot do that, the print dialog opens automatically as a fallback.
 - **Android notifications:** every saved PDF / picture / backup posts a notification with the file name and its folder; tap it to open the file, or use its Share button. (Android 13+ asks for the notification permission once.) A “Saved ✓” window in the app shows the same location with Open / Share / WhatsApp / Telegram buttons.
 - **Share dialog:** send the PDF through the share sheet, WhatsApp, Telegram, Messenger or Gmail, or send the text through WhatsApp, Telegram, SMS, e-mail, any other app, or copy it. In browsers that can share files the PDF is attached too.

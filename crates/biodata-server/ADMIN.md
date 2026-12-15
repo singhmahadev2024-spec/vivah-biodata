@@ -1,0 +1,33 @@
+# Admin panel and website
+
+Open `/admin`. Sign in with a username and password. Leave the username empty to use the **owner** account
+(the password you set in `ADMIN_PASSWORD`).
+
+## Accounts and permissions
+Owner → **Accounts** → *Add an account*. Roles:
+
+| Role | Can do |
+|---|---|
+| admin | everything |
+| publisher | view activity, edit earnings, edit **and publish** the website |
+| editor | view activity, edit website **drafts** (cannot publish) |
+| viewer | view only |
+| custom | pick any of: view activity · edit (earnings) · delete data · view website · edit website · publish website · manage accounts |
+
+People can only give out permissions they have themselves. Changing someone's rights or password signs them out.
+**Audit log** lists who signed in, deleted, published or changed what.
+
+## The website
+`/` and `/<page>` serve the public marketing site. **Website** tab: create pages, add *modules*
+(hero, stats, features, steps, gallery, testimonials, pricing, FAQ, download, text, call-to-action, contact, video),
+reorder, hide, copy, upload pictures, set menu position and search description, **Preview** before publishing, and
+restore any of the last 25 versions. **Site settings**: name, logo, colours, font, links used by the download buttons,
+announcement bar, footer, SEO. The first start publishes Home, Download, Contact and Privacy pages so the site is live at once.
+Only add testimonials from real users.
+
+## Routes
+**Routes** tab lists every address (public pages and all API routes) with the permission each needs.
+
+## Environment
+`ADMIN_PASSWORD` (≥10 chars, required), `PORT`, `DATABASE_PATH`, `RETENTION_DAYS` (activity data only; pages, accounts and
+earnings are kept), `COOKIE_SECURE`, `MAX_EVENTS`. Set `site_url` in Site settings to your public address for correct canonical links and sitemap.
