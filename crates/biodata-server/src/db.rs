@@ -58,7 +58,22 @@ impl Db {
              CREATE TABLE IF NOT EXISTS earnings(
                id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, amount INTEGER NOT NULL,
                source TEXT NOT NULL, note TEXT NOT NULL DEFAULT '');
-             CREATE INDEX IF NOT EXISTS ea_ts ON earnings(ts);",
+             CREATE INDEX IF NOT EXISTS ea_ts ON earnings(ts);
+             -- Admin accounts (the ADMIN_PASSWORD owner account is not stored here), audit trail and website content.
+             CREATE TABLE IF NOT EXISTS users(
+               id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE, pw TEXT NOT NULL,
+               role TEXT NOT NULL DEFAULT 'viewer', perms TEXT NOT NULL DEFAULT 'view',
+               disabled INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, last_login INTEGER NOT NULL DEFAULT 0);
+             CREATE TABLE IF NOT EXISTS audit(
+               id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, user TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '');
+             CREATE TABLE IF NOT EXISTS kv(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+             CREATE TABLE IF NOT EXISTS pages(
+               id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+               status TEXT NOT NULL DEFAULT 'draft', in_nav INTEGER NOT NULL DEFAULT 0, nav_order INTEGER NOT NULL DEFAULT 100,
+               modules TEXT NOT NULL DEFAULT '[]', updated INTEGER NOT NULL, updated_by TEXT NOT NULL DEFAULT '');
+             CREATE TABLE IF NOT EXISTS revisions(
+               id INTEGER PRIMARY KEY AUTOINCREMENT, page_id INTEGER NOT NULL, ts INTEGER NOT NULL, user TEXT NOT NULL, snapshot TEXT NOT NULL);
+             CREATE INDEX IF NOT EXISTS rev_page ON revisions(page_id, id);",
         )?;
         Ok(Db(Mutex::new(c)))
     }
@@ -224,6 +239,192 @@ impl Db {
             "today": sum(today), "d7": sum(now - 7 * 86_400), "d30": sum(now - 30 * 86_400), "total": sum(0),
             "count": count, "by_source": by_source, "daily": daily,
         })
+    }
+
+
+    // ───────────── users, audit, key/value ─────────────
+
+    pub fn create_user(&self, username: &str, pw: &str, role: &str, perms: &str, now: i64) -> Result<i64, String> {
+        let c = self.c();
+        c.execute("INSERT INTO users(username,pw,role,perms,created) VALUES(?1,?2,?3,?4,?5)", params![username, pw, role, perms, now])
+            .map_err(|e| if e.to_string().contains("UNIQUE") { "that username is taken".to_string() } else { "storage error".to_string() })?;
+        Ok(c.last_insert_rowid())
+    }
+
+    pub fn users(&self) -> Vec<Value> {
+        let c = self.c();
+        let mut st = match c.prepare("SELECT id,username,role,perms,disabled,created,last_login FROM users ORDER BY id") {
+            Ok(s) => s,
+            Err(_) => return vec![],
+        };
+        st.query_map([], |r| {
+            Ok(serde_json::json!({"id": r.get::<_, i64>(0)?, "username": r.get::<_, String>(1)?, "role": r.get::<_, String>(2)?,
+                "perms": r.get::<_, String>(3)?.split(',').filter(|p| !p.is_empty()).collect::<Vec<_>>(),
+                "disabled": r.get::<_, i64>(4)? != 0, "created": r.get::<_, i64>(5)?, "last_login": r.get::<_, i64>(6)?}))
+        })
+        .map(|it| it.filter_map(Result::ok).collect())
+        .unwrap_or_default()
+    }
+
+    /// (id, password hash, role, perms, disabled)
+    pub fn user_by_name(&self, name: &str) -> Option<(i64, String, String, String, bool)> {
+        self.c()
+            .query_row("SELECT id,pw,role,perms,disabled FROM users WHERE username=?1", [name], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get::<_, i64>(4)? != 0))
+            })
+            .ok()
+    }
+
+    pub fn touch_login(&self, id: i64, ts: i64) {
+        let _ = self.c().execute("UPDATE users SET last_login=?2 WHERE id=?1", params![id, ts]);
+    }
+
+    pub fn update_user(&self, id: i64, role: Option<&str>, perms: Option<&str>, disabled: Option<bool>, pw: Option<&str>) -> usize {
+        let c = self.c();
+        let mut n = 0;
+        if let Some(r) = role {
+            n += c.execute("UPDATE users SET role=?2 WHERE id=?1", params![id, r]).unwrap_or(0);
+        }
+        if let Some(p) = perms {
+            n += c.execute("UPDATE users SET perms=?2 WHERE id=?1", params![id, p]).unwrap_or(0);
+        }
+        if let Some(d) = disabled {
+            n += c.execute("UPDATE users SET disabled=?2 WHERE id=?1", params![id, d as i64]).unwrap_or(0);
+        }
+        if let Some(p) = pw {
+            n += c.execute("UPDATE users SET pw=?2 WHERE id=?1", params![id, p]).unwrap_or(0);
+        }
+        n
+    }
+
+    pub fn delete_user(&self, id: i64) -> usize {
+        self.c().execute("DELETE FROM users WHERE id=?1", [id]).unwrap_or(0)
+    }
+
+    pub fn add_audit(&self, ts: i64, user: &str, action: &str, detail: &str) {
+        let c = self.c();
+        let _ = c.execute("INSERT INTO audit(ts,user,action,detail) VALUES(?1,?2,?3,?4)", params![ts, user, action, detail]);
+        // keep the trail bounded
+        let _ = c.execute("DELETE FROM audit WHERE id <= (SELECT MAX(id) FROM audit) - 5000", []);
+    }
+
+    pub fn audit(&self, limit: i64) -> Vec<Value> {
+        let c = self.c();
+        let mut st = match c.prepare("SELECT id,ts,user,action,detail FROM audit ORDER BY id DESC LIMIT ?1") {
+            Ok(s) => s,
+            Err(_) => return vec![],
+        };
+        st.query_map([limit], |r| {
+            Ok(serde_json::json!({"id": r.get::<_, i64>(0)?, "ts": r.get::<_, i64>(1)?, "user": r.get::<_, String>(2)?,
+                "action": r.get::<_, String>(3)?, "detail": r.get::<_, String>(4)?}))
+        })
+        .map(|it| it.filter_map(Result::ok).collect())
+        .unwrap_or_default()
+    }
+
+    pub fn kv_get(&self, key: &str) -> Option<String> {
+        self.c().query_row("SELECT value FROM kv WHERE key=?1", [key], |r| r.get(0)).ok()
+    }
+
+    pub fn kv_set(&self, key: &str, value: &str) {
+        let _ = self.c().execute("INSERT INTO kv(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=?2", params![key, value]);
+    }
+
+    // ───────────── website pages ─────────────
+
+    fn page_from(r: &rusqlite::Row) -> rusqlite::Result<Value> {
+        let m: String = r.get(7)?;
+        Ok(serde_json::json!({
+            "id": r.get::<_, i64>(0)?, "slug": r.get::<_, String>(1)?, "title": r.get::<_, String>(2)?, "description": r.get::<_, String>(3)?,
+            "status": r.get::<_, String>(4)?, "in_nav": r.get::<_, i64>(5)? != 0, "nav_order": r.get::<_, i64>(6)?,
+            "modules": serde_json::from_str::<Value>(&m).unwrap_or_else(|_| Value::Array(vec![])),
+            "updated": r.get::<_, i64>(8)?, "updated_by": r.get::<_, String>(9)?,
+        }))
+    }
+
+    const PAGE_COLS: &'static str = "id,slug,title,description,status,in_nav,nav_order,modules,updated,updated_by";
+
+    pub fn pages(&self) -> Vec<Value> {
+        let c = self.c();
+        let sql = format!("SELECT {} FROM pages ORDER BY nav_order, id", Self::PAGE_COLS);
+        let mut st = match c.prepare(&sql) {
+            Ok(s) => s,
+            Err(_) => return vec![],
+        };
+        st.query_map([], Self::page_from).map(|it| it.filter_map(Result::ok).collect()).unwrap_or_default()
+    }
+
+    pub fn page(&self, id: i64) -> Option<Value> {
+        let sql = format!("SELECT {} FROM pages WHERE id=?1", Self::PAGE_COLS);
+        self.c().query_row(&sql, [id], Self::page_from).ok()
+    }
+
+    pub fn page_by_slug(&self, slug: &str) -> Option<Value> {
+        let sql = format!("SELECT {} FROM pages WHERE slug=?1", Self::PAGE_COLS);
+        self.c().query_row(&sql, [slug], Self::page_from).ok()
+    }
+
+    pub fn page_count(&self) -> i64 {
+        self.c().query_row("SELECT COUNT(*) FROM pages", [], |r| r.get(0)).unwrap_or(0)
+    }
+
+    /// Insert (`id` = None) or update a page; the previous version is kept as a revision (last 25).
+    #[allow(clippy::too_many_arguments)]
+    pub fn save_page(&self, id: Option<i64>, slug: &str, title: &str, description: &str, status: &str, in_nav: bool, nav_order: i64, modules: &str, user: &str, now: i64) -> Result<i64, String> {
+        let c = self.c();
+        match id {
+            None => {
+                c.execute(
+                    "INSERT INTO pages(slug,title,description,status,in_nav,nav_order,modules,updated,updated_by) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)",
+                    params![slug, title, description, status, in_nav as i64, nav_order, modules, now, user],
+                )
+                .map_err(|e| if e.to_string().contains("UNIQUE") { "that address (slug) is already used".to_string() } else { "storage error".to_string() })?;
+                Ok(c.last_insert_rowid())
+            }
+            Some(id) => {
+                let prev: Option<String> = c
+                    .query_row("SELECT json_object('slug',slug,'title',title,'description',description,'status',status,'in_nav',in_nav,'nav_order',nav_order,'modules',json(modules)) FROM pages WHERE id=?1", [id], |r| r.get(0))
+                    .ok();
+                let n = c
+                    .execute(
+                        "UPDATE pages SET slug=?2,title=?3,description=?4,status=?5,in_nav=?6,nav_order=?7,modules=?8,updated=?9,updated_by=?10 WHERE id=?1",
+                        params![id, slug, title, description, status, in_nav as i64, nav_order, modules, now, user],
+                    )
+                    .map_err(|e| if e.to_string().contains("UNIQUE") { "that address (slug) is already used".to_string() } else { "storage error".to_string() })?;
+                if n == 0 {
+                    return Err("page not found".into());
+                }
+                if let Some(p) = prev {
+                    let _ = c.execute("INSERT INTO revisions(page_id,ts,user,snapshot) VALUES(?1,?2,?3,?4)", params![id, now, user, p]);
+                    let _ = c.execute("DELETE FROM revisions WHERE page_id=?1 AND id NOT IN (SELECT id FROM revisions WHERE page_id=?1 ORDER BY id DESC LIMIT 25)", [id]);
+                }
+                Ok(id)
+            }
+        }
+    }
+
+    pub fn delete_page(&self, id: i64) -> usize {
+        let c = self.c();
+        let _ = c.execute("DELETE FROM revisions WHERE page_id=?1", [id]);
+        c.execute("DELETE FROM pages WHERE id=?1", [id]).unwrap_or(0)
+    }
+
+    pub fn revisions(&self, page_id: i64) -> Vec<Value> {
+        let c = self.c();
+        let mut st = match c.prepare("SELECT id,ts,user FROM revisions WHERE page_id=?1 ORDER BY id DESC LIMIT 25") {
+            Ok(s) => s,
+            Err(_) => return vec![],
+        };
+        st.query_map([page_id], |r| Ok(serde_json::json!({"id": r.get::<_, i64>(0)?, "ts": r.get::<_, i64>(1)?, "user": r.get::<_, String>(2)?})))
+            .map(|it| it.filter_map(Result::ok).collect())
+            .unwrap_or_default()
+    }
+
+    pub fn revision(&self, id: i64) -> Option<(i64, Value)> {
+        self.c()
+            .query_row("SELECT page_id,snapshot FROM revisions WHERE id=?1", [id], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))
+            .ok()
+            .and_then(|(p, s)| serde_json::from_str(&s).ok().map(|v| (p, v)))
     }
 
     pub fn stats(&self, now: i64) -> Value {
