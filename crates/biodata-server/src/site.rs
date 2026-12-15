@@ -260,7 +260,7 @@ pub fn default_settings() -> Value {
         "accent": "#c99a2e",
         "font": "sans",
         "site_url": "",
-        "app_url": "https://singhmahadev2024-spec.github.io/vivah-biodata/",
+        "app_url": "https://singhmahadev2024-spec.github.io/vivah-biodata/app.html",
         "download_url": "https://singhmahadev2024-spec.github.io/vivah-biodata/download.html",
         "apk_url": "https://github.com/singhmahadev2024-spec/vivah-biodata/releases/latest/download/Vivah-Biodata.apk",
         "releases_url": "https://github.com/singhmahadev2024-spec/vivah-biodata/releases/latest",
@@ -977,7 +977,7 @@ fn m(v: Value) -> Value {
 /// Pages created the first time the server starts: (slug, title, description, in_nav, nav_order, modules).
 pub fn default_pages() -> Vec<(&'static str, &'static str, &'static str, bool, i64, Value)> {
     let home = Value::Array(vec![
-        m(json!({"type":"hero","eyebrow":"Free · Private · No sign-up","title":"A beautiful marriage biodata, ready in minutes","subtitle":"Create a traditional, print-ready biodata in English or any of 22 Indian languages. 32 templates with Lord Ganesha designs, photo, horoscope and family details – saved only on your own device.","primary_label":"Create my biodata","primary_url":"https://singhmahadev2024-spec.github.io/vivah-biodata/","secondary_label":"Download the app","secondary_url":"/download","note":"Works on Android, Windows, macOS, Linux and in your browser."})),
+        m(json!({"type":"hero","eyebrow":"Free · Private · No sign-up","title":"A beautiful marriage biodata, ready in minutes","subtitle":"Create a traditional, print-ready biodata in English or any of 22 Indian languages. 32 templates with Lord Ganesha designs, photo, horoscope and family details – saved only on your own device.","primary_label":"Create my biodata","primary_url":"https://singhmahadev2024-spec.github.io/vivah-biodata/app.html","secondary_label":"Download the app","secondary_url":"/download","note":"Works on Android, Windows, macOS, Linux and in your browser."})),
         m(json!({"type":"logos","title":"Works on","items":[{"name":"Android"},{"name":"Windows"},{"name":"macOS"},{"name":"Linux"},{"name":"Any web browser"}]})),
         m(json!({"type":"stats","items":[{"value":"32","label":"Ready templates"},{"value":"23","label":"Languages"},{"value":"200+","label":"Ganesha designs"},{"value":"₹0","label":"Cost, forever"}]})),
         m(json!({"type":"features","title":"Everything a good biodata needs","subtitle":"Built for Indian families – simple for you, polished for the reader.","items":[
@@ -993,14 +993,14 @@ pub fn default_pages() -> Vec<(&'static str, &'static str, &'static str, bool, i
             {"title":"Choose a template","text":"Preview live. Change the theme colour, the Ganesha design, the paper size and the font."},
             {"title":"Save and share","text":"Download a PDF, print it, or send it straight to WhatsApp or email."}]})),
         m(json!({"type":"pricing","title":"Free. Really.","subtitle":"No watermark, no account, no limit.","items":[
-            {"name":"Everyone","price":"₹0","period":"forever","features":"All 32 templates\nAll 23 languages\nPDF, print, PNG, web page\nAndroid, Windows, macOS, Linux and web\nOpen source","cta_label":"Start now","cta_url":"https://singhmahadev2024-spec.github.io/vivah-biodata/","highlight":true}]})),
+            {"name":"Everyone","price":"₹0","period":"forever","features":"All 32 templates\nAll 23 languages\nPDF, print, PNG, web page\nAndroid, Windows, macOS, Linux and web\nOpen source","cta_label":"Start now","cta_url":"https://singhmahadev2024-spec.github.io/vivah-biodata/app.html","highlight":true}]})),
         m(json!({"type":"faq","title":"Questions people ask","items":[
             {"q":"Is my biodata stored online?","a":"No. Everything stays on your device. The app can optionally send anonymous usage counts, but only if you agree, and never the contents of your biodata."},
             {"q":"Is it really free?","a":"Yes. There is no watermark and no sign-up. The project is open source."},
             {"q":"Which devices does it work on?","a":"Android phones and tablets, Windows, macOS, Linux and any modern web browser. The Android app is a single APK that works on all phones."},
             {"q":"How do I update the app?","a":"Open Menu → Updates inside the app. On Android it can download updates in the background."},
             {"q":"Can I print it on A4?","a":"Yes – choose A4 or US Letter and save as PDF or print directly."}]})),
-        m(json!({"type":"cta","title":"Make your biodata today","subtitle":"It takes about five minutes.","label":"Open the app","url":"https://singhmahadev2024-spec.github.io/vivah-biodata/"})),
+        m(json!({"type":"cta","title":"Make your biodata today","subtitle":"It takes about five minutes.","label":"Open the app","url":"https://singhmahadev2024-spec.github.io/vivah-biodata/app.html"})),
     ]);
     let download = Value::Array(vec![
         m(json!({"type":"download","title":"Download Vivah Biodata Maker","subtitle":"One app for every device. Free, with no account."})),

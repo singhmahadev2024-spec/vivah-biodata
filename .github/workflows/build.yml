@@ -120,7 +120,13 @@ jobs:
         run: |
           PUB=$(find target/dx -type d -path '*release/web/public' | head -n1)
           test -f "$PUB/index.html"
+          # the app moves to app.html; the marketing page becomes the front door (editor opens in a new tab)
           cp "$PUB/index.html" "$PUB/404.html"
+          mv "$PUB/index.html" "$PUB/app.html"
+          cp site/index.html "$PUB/index.html"
+          mkdir -p "$PUB/landing"
+          cp crates/biodata-server/src/assets/aos.js crates/biodata-server/src/assets/aos.css crates/biodata-server/src/assets/AOS-LICENSE.txt "$PUB/landing/"
+          test -f "$PUB/app.html" && test -f "$PUB/landing/aos.js"
           echo "PUB=$PUB" >> "$GITHUB_ENV"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

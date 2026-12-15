@@ -2,7 +2,7 @@
   "name": "Vivah Biodata Maker",
   "short_name": "Biodata",
   "description": "Create a traditional Indian matrimonial biodata – works offline-friendly on any phone.",
-  "start_url": "./",
+  "start_url": "app.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
