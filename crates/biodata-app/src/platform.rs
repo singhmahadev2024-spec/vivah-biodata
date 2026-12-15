@@ -62,6 +62,43 @@ pub async fn sleep_ms(ms: u32) {
     let _ = ev.recv::<i32>().await;
 }
 
+/// A file the Android app has just saved (for the "Saved" dialog and sharing).
+#[derive(Clone, PartialEq, Debug)]
+pub struct Saved {
+    /// Human-readable location, e.g. `Downloads/Vivah Biodata/Name.pdf`.
+    pub place: String,
+    /// `content://` address other apps can read; empty when it can't be shared.
+    pub uri: String,
+}
+
+static LAST_SAVED: std::sync::Mutex<Option<Saved>> = std::sync::Mutex::new(None);
+
+/// The native bridge answers `Saved to <place>\u{1}<uri>`; remember the details, return the message.
+#[cfg_attr(feature = "desktop", allow(dead_code))]
+fn note_saved(reply: String) -> String {
+    match reply.split_once('\u{1}') {
+        Some((msg, uri)) => {
+            let place = msg.strip_prefix("Saved to ").unwrap_or(msg).to_string();
+            if let Ok(mut g) = LAST_SAVED.lock() {
+                *g = Some(Saved { place, uri: uri.to_string() });
+            }
+            msg.to_string()
+        }
+        None => reply,
+    }
+}
+
+/// Details of the file saved by the last `download*` call (Android only), once.
+pub fn take_saved() -> Option<Saved> {
+    LAST_SAVED.lock().ok().and_then(|mut g| g.take())
+}
+
+pub fn set_saved(s: Saved) {
+    if let Ok(mut g) = LAST_SAVED.lock() {
+        *g = Some(s);
+    }
+}
+
 /// Save a text file. Returns a short message for the status bar.
 /// On Android this goes through the native bridge (MediaStore Downloads); elsewhere a normal download.
 pub async fn download(name: &str, mime: &str, text: String) -> String {
@@ -109,7 +146,7 @@ var name = await dioxus.recv(); var mime = await dioxus.recv(); var text = await
 var N = window.AndroidNative;
 if (N && N.saveText) {
   var r = String(N.saveText(name, mime, text));
-  dioxus.send(r.indexOf("ok:") === 0 ? "Saved to " + r.slice(3) : "Couldn't save the file.");
+  dioxus.send(r.indexOf("ok:") === 0 ? "Saved to " + r.slice(3).replace("|", "\u0001") : "Couldn't save the file.");
 } else {
   var blob = new Blob([text], { type: mime });
   var a = document.createElement("a");
@@ -122,7 +159,7 @@ if (N && N.saveText) {
     let _ = ev.send(name.to_string());
     let _ = ev.send(mime.to_string());
     let _ = ev.send(text);
-    ev.recv::<String>().await.unwrap_or_else(|_| "Couldn't save the file.".into())
+    note_saved(ev.recv::<String>().await.unwrap_or_else(|_| "Couldn't save the file.".into()))
 }
 
 /// Save a `data:` URL (e.g. the PNG picture).
@@ -149,7 +186,7 @@ var name = await dioxus.recv(); var mime = await dioxus.recv(); var url = await 
 var N = window.AndroidNative;
 if (N && N.saveBase64) {
   var r = String(N.saveBase64(name, mime, url.slice(url.indexOf(",") + 1)));
-  dioxus.send(r.indexOf("ok:") === 0 ? "Saved to " + r.slice(3) : "Couldn't save the file.");
+  dioxus.send(r.indexOf("ok:") === 0 ? "Saved to " + r.slice(3).replace("|", "\u0001") : "Couldn't save the file.");
 } else {
   var a = document.createElement("a"); a.href = url; a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
@@ -160,7 +197,7 @@ if (N && N.saveBase64) {
     let _ = ev.send(name.to_string());
     let _ = ev.send(mime.to_string());
     let _ = ev.send(data_url);
-    ev.recv::<String>().await.unwrap_or_else(|_| "Couldn't save the file.".into())
+    note_saved(ev.recv::<String>().await.unwrap_or_else(|_| "Couldn't save the file.".into()))
 }
 
 /// Draw the preview page(s) into one PNG (1.5x resolution) and return it as a data URL.
@@ -283,6 +320,94 @@ try {
 } catch (e) { dioxus.send("no"); }
 "#,
         vec![html, paper.to_string(), job],
+    )
+    .await
+}
+
+/// Result of asking the Android app to build a PDF itself.
+pub enum NativePdf {
+    /// Not running in the Android app.
+    Unavailable,
+    Saved(Saved),
+    /// Android could not do it (message for the log); fall back to the print dialog.
+    Failed(String),
+}
+
+/// Android: build the PDF natively from the biodata HTML (no print dialog, no preview needed),
+/// save it to Downloads and post a notification. Everything else: `Unavailable`.
+pub async fn make_pdf_native(html: String, paper: &str, name: String) -> NativePdf {
+    let r = text(
+        r#"
+var html = await dioxus.recv(); var paper = await dioxus.recv(); var name = await dioxus.recv();
+var N = window.AndroidNative;
+if (!(N && N.makePdf && N.pdfStatus)) { dioxus.send("none"); return; }
+try {
+  var id = "p" + Date.now();
+  N.makePdf(id, name, html, paper);
+  for (var i = 0; i < 300; i++) {
+    await new Promise(function (r) { setTimeout(r, 150); });
+    var s = String(N.pdfStatus(id));
+    if (s !== "pending") { dioxus.send(s); return; }
+  }
+  dioxus.send("error:timed out");
+} catch (e) { dioxus.send("error:" + e); }
+"#,
+        vec![html, paper.to_string(), name],
+    )
+    .await
+    .unwrap_or_else(|| "none".into());
+    if r == "none" {
+        NativePdf::Unavailable
+    } else if let Some(rest) = r.strip_prefix("ok:") {
+        let (place, uri) = rest.split_once('|').unwrap_or((rest, ""));
+        NativePdf::Saved(Saved { place: place.to_string(), uri: uri.to_string() })
+    } else {
+        NativePdf::Failed(r.trim_start_matches("error:").to_string())
+    }
+}
+
+/// Android: share a saved file. `pkg` targets one app (e.g. `com.whatsapp`), empty = share sheet.
+pub async fn share_file(uri: &str, mime: &str, title: &str, text_body: &str, pkg: &str) -> bool {
+    flag(
+        r#"
+var u = await dioxus.recv(); var m = await dioxus.recv(); var t = await dioxus.recv(); var x = await dioxus.recv(); var p = await dioxus.recv();
+var N = window.AndroidNative;
+try { dioxus.send(N && N.shareFile && N.shareFile(u, m, t, x, p) ? "ok" : "no"); } catch (e) { dioxus.send("no"); }
+"#,
+        vec![uri.into(), mime.into(), title.into(), text_body.into(), pkg.into()],
+    )
+    .await
+}
+
+/// Android: open a saved file in the app that handles it.
+pub async fn open_file(uri: &str, mime: &str) -> bool {
+    flag(
+        r#"
+var u = await dioxus.recv(); var m = await dioxus.recv();
+var N = window.AndroidNative;
+try { dioxus.send(N && N.openFile && N.openFile(u, m) ? "ok" : "no"); } catch (e) { dioxus.send("no"); }
+"#,
+        vec![uri.into(), mime.into()],
+    )
+    .await
+}
+
+/// Browsers / PWAs: share a PDF file through the system share sheet when it can take files.
+pub async fn share_pdf_web(name: &str, data_url: String, title: &str) -> bool {
+    flag(
+        r#"
+var name = await dioxus.recv(); var url = await dioxus.recv(); var title = await dioxus.recv();
+try {
+  var b = atob(url.slice(url.indexOf(",") + 1)), a = new Uint8Array(b.length);
+  for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+  var file = new File([a], name, { type: "application/pdf" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    await navigator.share({ files: [file], title: title });
+    dioxus.send("ok");
+  } else { dioxus.send("no"); }
+} catch (e) { dioxus.send(e && e.name === "AbortError" ? "ok" : "no"); }
+"#,
+        vec![name.into(), data_url, title.into()],
     )
     .await
 }
@@ -548,4 +673,22 @@ document.documentElement.style.touchAction = "pan-x pan-y";
 /// Milliseconds since 1970 (browser clock).
 pub async fn now_ms() -> i64 {
     text("dioxus.send(String(Date.now()));", vec![]).await.and_then(|v| v.parse().ok()).unwrap_or(0)
+}
+
+#[cfg(test)]
+mod saved_tests {
+    use super::*;
+
+    #[test]
+    fn bridge_reply_is_split_into_message_and_address() {
+        let m = note_saved("Saved to Downloads/Vivah Biodata/A.pdf\u{1}content://media/external/downloads/42".into());
+        assert_eq!(m, "Saved to Downloads/Vivah Biodata/A.pdf");
+        let s = take_saved().expect("details remembered");
+        assert_eq!(s.place, "Downloads/Vivah Biodata/A.pdf");
+        assert_eq!(s.uri, "content://media/external/downloads/42");
+        assert!(take_saved().is_none(), "only once");
+        // a plain reply (browser / error) leaves nothing behind
+        assert_eq!(note_saved("Downloaded x.pdf".into()), "Downloaded x.pdf");
+        assert!(take_saved().is_none());
+    }
 }

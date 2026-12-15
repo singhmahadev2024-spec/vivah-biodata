@@ -340,6 +340,13 @@ jobs:
           sed -i 's/isMinifyEnabled = true/isMinifyEnabled = false/' "$ROOT/app/build.gradle.kts"
           rm -f "$RES"/mipmap-*/ic_launcher.webp "$RES/drawable-v24/ic_launcher_foreground.xml"
           cp -r crates/biodata-app/android/res/. "$RES/"
+          # PDF maker: must live in the android.print package; added here (after dx's own build) and
+          # reached from MainActivity by reflection, so dx's first compile does not depend on it.
+          KT=$(dirname "$(find "$ROOT/app/src/main" -name MainActivity.kt | head -n1)")
+          test -n "$KT" && test -d "$KT" || { echo "::error::MainActivity.kt not found in the generated project"; exit 1; }
+          KROOT="$ROOT/app/src/main/kotlin"
+          mkdir -p "$KROOT/android/print"
+          cp crates/biodata-app/android/PdfWriter.kt "$KROOT/android/print/PdfWriter.kt"
           # Android only installs an update over an installed app when versionCode is higher: derive it
           # from the version (0.5.4 -> 504, 1.2.3 -> 10203).
           VER=$(grep -m1 '^version = ' crates/biodata-app/Cargo.toml | cut -d'"' -f2)
@@ -442,7 +449,7 @@ jobs:
           # Guard rails: fail the build (instead of shipping a broken app) if the shrinker removed the
           # bridge the web UI needs for Print / Save / PDF / Updates, or the manifest lost its settings.
           rm -rf dexchk && mkdir dexchk && unzip -q -o "$OUT" 'classes*.dex' -d dexchk
-          for m in AndroidNative printHtml saveBase64 saveText shareText downloadUpdate updateStatus installUpdate setAutoUpdate; do
+          for m in AndroidNative printHtml makePdf pdfStatus shareFile openFile android/print/PdfWriter FileShareProvider saveBase64 saveText shareText downloadUpdate updateStatus installUpdate setAutoUpdate; do
             grep -qa "$m" dexchk/classes*.dex || { echo "::error::native bridge method '$m' is missing from the APK (R8 removed it)"; exit 1; }
           done
           BADGE=$("$BT/aapt2" dump badging "$OUT")
@@ -452,6 +459,7 @@ jobs:
           echo "::notice::launcher icons: $ICONS"
           grep -q "^application-icon" <<< "$BADGE" || { echo "::error::no launcher icon at all"; exit 1; }
           if grep "^application-icon" <<< "$BADGE" | grep -q "webp"; then echo "::error::still the default (webp) launcher icon: $ICONS"; exit 1; fi
+          grep -q "POST_NOTIFICATIONS" <<< "$BADGE" || { echo "::error::notification permission missing"; exit 1; }
           grep -q "REQUEST_INSTALL_PACKAGES" <<< "$BADGE" || { echo "::error::install permission missing"; exit 1; }
           for abi in arm64-v8a x86_64; do unzip -l "$OUT" > "$RUNNER_TEMP/list.txt"; grep -q "lib/$abi/" "$RUNNER_TEMP/list.txt" || { echo "::error::$abi missing"; exit 1; }; done
           echo "::notice::APK checks passed: bridge present, label, install permission, ABIs"

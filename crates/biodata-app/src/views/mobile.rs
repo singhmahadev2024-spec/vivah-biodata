@@ -13,6 +13,7 @@ pub fn Icon(name: &'static str, #[props(default = 24)] size: u32) -> Element {
         "menu" => "M4 6h16M4 12h16M4 18h16",
         "edit" => "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z",
         "eye" => "M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
+        "share" => "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13",
         "print" => "M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z",
         "save" => "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",
         "layout" => "M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",
@@ -93,6 +94,7 @@ pub fn Drawer() -> Element {
                 DrawerItem { icon: "eye", label: "Preview", onclick: move |_| { st.drawer.set(false); st.tab.set(Tab::Preview); } }
                 DrawerItem { icon: "layout", label: "Templates", onclick: move |_| go(Dialog::Templates) }
                 DrawerItem { icon: "save", label: "Save & share", onclick: move |_| go(Dialog::Save) }
+                DrawerItem { icon: "share", label: "Share (WhatsApp, Telegram…)", onclick: move |_| go(Dialog::Share) }
                 DrawerItem { icon: "print", label: "Print", onclick: move |_| { st.drawer.set(false); st.print_now(); } }
                 DrawerItem { icon: "refresh", label: "Updates", onclick: move |_| go(Dialog::Updates) }
                 div { class: "dsep" }

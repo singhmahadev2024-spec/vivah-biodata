@@ -20,8 +20,21 @@ pub enum Dialog {
     Library,
     /// Check for / install a newer version.
     Updates,
+    /// "Saved to …" confirmation with Open / Share buttons (Android).
+    Saved,
+    /// Share the PDF or the text on WhatsApp, Telegram, e-mail, SMS…
+    Share,
     /// Browse the 100 generated Ganesha designs (true = page-top emblem, false = background).
     ArtBrowser(bool),
+}
+
+/// What to do with a freshly made PDF.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PdfNext {
+    /// Just save it (and say where).
+    Save,
+    /// Save it and hand it to an app: `""` = the system share sheet, otherwise a package name.
+    Share(&'static str),
 }
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -59,6 +72,8 @@ pub struct AppState {
     pub art_both: Signal<bool>,
     /// Usage-statistics choice: `None` = not asked yet.
     pub consent: Signal<Option<bool>>,
+    /// The file the Android app saved last (shown in the "Saved" dialog).
+    pub saved: Signal<Option<platform::Saved>>,
     history: Signal<Vec<Biodata>>,
     future: Signal<Vec<Biodata>>,
     base: Signal<Biodata>,
@@ -88,6 +103,7 @@ impl AppState {
             wifi_only: use_signal(|| true),
             art_both: use_signal(|| true),
             consent: use_signal(|| None),
+            saved: use_signal(|| None),
             history: use_signal(Vec::new),
             future: use_signal(Vec::new),
             base: use_signal(Biodata::default),
@@ -186,6 +202,75 @@ impl AppState {
                 let _ = platform::android_call("setAutoUpdate", &serde_json::json!([auto, wifi]).to_string()).await;
             });
         }
+    }
+
+    /// Call after a file was saved: on Android shows the "Saved to …" dialog (with Open / Share),
+    /// elsewhere just the status message.
+    pub fn finish_save(mut self, msg: String) {
+        match platform::take_saved() {
+            Some(s) => {
+                self.saved.set(Some(s));
+                self.dialog.set(Dialog::Saved);
+            }
+            None => self.say(msg),
+        }
+    }
+
+    /// Makes the PDF and then saves or shares it. On Android the app builds it itself (no print dialog,
+    /// no need for the preview to be open); in browsers / on desktop it is drawn from the preview.
+    pub fn make_pdf(mut self, next: PdfNext) {
+        self.say("Preparing the PDF…");
+        spawn(async move {
+            let (html, paper, name_for_title) = {
+                let b = self.bio.read();
+                (biodata_core::render_html(&b, self.today.read().as_ref()), b.settings.paper.css().to_lowercase(), b.personal.full_name.trim().to_string())
+            };
+            let title = if name_for_title.is_empty() { "Biodata".to_string() } else { format!("Biodata – {name_for_title}") };
+            let file = format!("{}.pdf", self.file_stem());
+            match platform::make_pdf_native(html, &paper, file.clone()).await {
+                platform::NativePdf::Saved(s) => match next {
+                    PdfNext::Save => {
+                        platform::set_saved(s);
+                        self.finish_save("PDF saved.".into());
+                    }
+                    PdfNext::Share(pkg) => {
+                        self.dialog.set(Dialog::None);
+                        if platform::share_file(&s.uri, "application/pdf", &title, &title, pkg).await {
+                            self.say(format!("PDF saved to {} – choose where to send it.", s.place));
+                        } else {
+                            self.say(format!("PDF saved to {} – sharing isn't available on this phone.", s.place));
+                        }
+                    }
+                },
+                platform::NativePdf::Failed(why) => {
+                    self.track("export_failed", serde_json::json!({ "kind": "pdf", "why": why }));
+                    self.say("Couldn't build the PDF directly – opening the print dialog (choose Save as PDF).");
+                    self.dialog.set(Dialog::None);
+                    self.print_now();
+                }
+                platform::NativePdf::Unavailable => {
+                    self.tab.set(Tab::Preview);
+                    platform::delay_ms(350).await;
+                    match platform::export_pdf(&paper).await {
+                        Some(url) => {
+                            if let PdfNext::Share(_) = next {
+                                if platform::share_pdf_web(&file, url.clone(), &title).await {
+                                    self.dialog.set(Dialog::None);
+                                    return;
+                                }
+                            }
+                            let m = platform::download_data_url(&file, "application/pdf", url).await;
+                            self.dialog.set(Dialog::None);
+                            self.say(if next == PdfNext::Save { m } else { format!("{m} – sharing files isn't supported here, attach the saved PDF in your chat app.") });
+                        }
+                        None => {
+                            self.track("export_failed", serde_json::json!({ "kind": "pdf" }));
+                            self.say("Couldn't create the PDF here – try “Print…” and choose Save as PDF.");
+                        }
+                    }
+                }
+            }
+        });
     }
 
     /// Opens the print dialog for the current biodata (shows the preview first so the page exists).

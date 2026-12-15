@@ -134,6 +134,8 @@ fn App() -> Element {
                 Dialog::Save => rsx! { dialogs::SaveDialog {} },
                 Dialog::Library => rsx! { dialogs::LibraryDialog {} },
                 Dialog::Updates => rsx! { dialogs::UpdatesDialog {} },
+                Dialog::Saved => rsx! { views::share::SavedDialog {} },
+                Dialog::Share => rsx! { views::share::ShareDialog {} },
                 Dialog::ArtBrowser(top) => rsx! { dialogs::ArtBrowserDialog { top } },
             }
         }

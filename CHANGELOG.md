@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **Android: PDF now saves reliably.** “PDF file” builds a real, text-selectable PDF inside the app (no print dialog, no need to open the preview first) and saves it to Downloads/Vivah Biodata. If a phone cannot do that, the print dialog opens automatically as a fallback.
+- **Android notifications:** every saved PDF / picture / backup posts a notification with the file name and its folder; tap it to open the file, or use its Share button. (Android 13+ asks for the notification permission once.) A “Saved ✓” window in the app shows the same location with Open / Share / WhatsApp / Telegram buttons.
+- **Share dialog:** send the PDF through the share sheet, WhatsApp, Telegram, Messenger or Gmail, or send the text through WhatsApp, Telegram, SMS, e-mail, any other app, or copy it. In browsers that can share files the PDF is attached too.
 - **Fixed in-app updates:** the app now carries the real release version (it was always 0.5.0, so it kept offering the same update) and Android gets a rising versionCode so a new APK installs over the old one.
 - Optional 32-bit ARM build no longer turns the whole run red; flaky Gradle downloads are retried.
 - New download page (`/download.html` on the website): picks the right file for the visitor's device, share button, copy link and QR code. "Share the app" button in Menu → Updates.

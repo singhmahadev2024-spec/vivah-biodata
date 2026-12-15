@@ -2,13 +2,13 @@
 
 use super::widgets::Modal;
 use crate::platform;
-use crate::state::{AppState, Dialog, LibraryEntry};
+use crate::state::{AppState, Dialog, LibraryEntry, PdfNext};
 use biodata_core::design::art_preview_uri;
 use biodata_core::{render_html, render_text, Art, Biodata};
 use dioxus::prelude::*;
 
 #[component]
-fn Choice(icon: &'static str, kind: &'static str, title: &'static str, desc: &'static str, onclick: EventHandler<()>) -> Element {
+pub fn Choice(icon: &'static str, kind: &'static str, title: &'static str, desc: &'static str, onclick: EventHandler<()>) -> Element {
     let st = use_context::<AppState>();
     rsx! {
         button { class: "opt", onclick: move |_| {
@@ -36,26 +36,14 @@ pub fn SaveDialog() -> Element {
         Modal { title: t.save_share, wide: true,
             div { class: "optgrid",
                 Choice {
+                    icon: "📲", kind: "share_dialog", title: "Share on WhatsApp, Telegram…",
+                    desc: "Send the PDF or the text to your contacts, groups, e-mail or SMS.",
+                    onclick: move |_| st.dialog.set(Dialog::Share),
+                }
+                Choice {
                     icon: "📕", kind: "pdf", title: "PDF file",
                     desc: "Saves a ready PDF straight to your device – no print dialog needed.",
-                    onclick: move |_| {
-                        let name = format!("{}.pdf", st.file_stem());
-                        let paper = st.bio.read().settings.paper.css().to_lowercase();
-                        st.say("Preparing the PDF…");
-                        spawn(async move {
-                            match platform::export_pdf(&paper).await {
-                                Some(url) => {
-                                    let m = platform::download_data_url(&name, "application/pdf", url).await;
-                                    st.dialog.set(Dialog::None);
-                                    st.say(m);
-                                }
-                                None => {
-                                    st.track("export_failed", serde_json::json!({ "kind": "pdf" }));
-                                    st.say("Couldn't create the PDF here – try “Print…” and choose Save as PDF.");
-                                }
-                            }
-                        });
-                    },
+                    onclick: move |_| st.make_pdf(PdfNext::Save),
                 }
                 Choice {
                     icon: "🖨️", kind: "print", title: t.print_pdf,
@@ -80,7 +68,7 @@ pub fn SaveDialog() -> Element {
                         let name = format!("{}.html", st.file_stem());
                         spawn(async move {
                             let m = platform::download(&name, "text/html", render_html(&b, today.as_ref())).await;
-                            st.say(m);
+                            st.finish_save(m);
                         });
                     },
                 }
@@ -92,7 +80,7 @@ pub fn SaveDialog() -> Element {
                         let json = st.bio.read().to_json();
                         spawn(async move {
                             let m = platform::download(&name, "application/json", json).await;
-                            st.say(m);
+                            st.finish_save(m);
                         });
                     },
                 }
@@ -104,7 +92,7 @@ pub fn SaveDialog() -> Element {
                         let body = text();
                         spawn(async move {
                             let m = platform::download(&name, "text/plain", body).await;
-                            st.say(m);
+                            st.finish_save(m);
                         });
                     },
                 }
@@ -127,7 +115,7 @@ pub fn SaveDialog() -> Element {
                             match platform::export_png().await {
                                 Some(url) => {
                                     let m = platform::download_data_url(&name, "image/png", url).await;
-                                    st.say(m);
+                                    st.finish_save(m);
                                 }
                                 None => st.say("Couldn't create the picture here – use Print / Save as PDF instead."),
                             }

@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- lets the app hand a downloaded update to Android's installer -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Android 13+: lets the app tell you where a saved PDF / picture went -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application android:hasCode="true" android:icon="@mipmap/ic_launcher"
         android:extractNativeLibs="true"
@@ -26,5 +28,9 @@
 
         <!-- daily "is there a newer version?" check, only armed when automatic updates are on -->
         <receiver android:name="dev.dioxus.main.UpdateReceiver" android:exported="false" />
+
+        <!-- lets WhatsApp, Telegram, mail apps… read a saved PDF when it is shared (Android 7-9; newer versions share the MediaStore file) -->
+        <provider android:name="dev.dioxus.main.FileShareProvider" android:authorities="com.vivahbiodata.app.files"
+            android:exported="false" android:grantUriPermissions="true" />
     </application>
 </manifest>

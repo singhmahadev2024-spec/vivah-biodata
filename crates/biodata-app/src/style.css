@@ -208,3 +208,8 @@ ul.lib li{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px so
 .tintrow button{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #c9bca3;cursor:pointer}
 .tintrow button.on{box-shadow:0 0 0 3px var(--gold)}
 .tintrow button.auto{background:conic-gradient(#e07a10,#1f7a4d,#1d4ea0,#be3a63,#e07a10);}
+.sharehead{margin:14px 0 8px;font-size:.95rem;color:var(--maroon)}
+.sharehead:first-child{margin-top:0}
+.saved .savedpath{display:block;margin:8px 0;padding:10px 12px;background:#fffdf4;border:1px solid var(--line);border-radius:10px;word-break:break-all;font-size:.85rem}
+.saved .hint{font-size:.8rem;color:var(--muted)}
+.saved-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}

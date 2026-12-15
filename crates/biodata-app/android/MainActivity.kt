@@ -2,7 +2,19 @@ package dev.dioxus.main
 
 import android.app.AlarmManager
 import android.app.DownloadManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ContentProvider
+import android.content.pm.PackageManager
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.graphics.drawable.Icon
+import android.os.Handler
+import android.os.Looper
+import android.os.ParcelFileDescriptor
+import android.provider.OpenableColumns
 import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -79,7 +91,7 @@ class MainActivity : WryActivity() {
         @JavascriptInterface
         fun openUrl(url: String): Boolean {
             val uri = Uri.parse(url)
-            if (uri.scheme !in listOf("https", "http", "mailto")) return false
+            if (uri.scheme !in listOf("https", "http", "mailto", "sms")) return false
             runOnUiThread {
                 try { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                 catch (e: Exception) { toast("No app found to open this link") }
@@ -145,35 +157,263 @@ class MainActivity : WryActivity() {
             return true
         }
 
-        private fun save(name: String, mime: String, bytes: ByteArray): String {
-            val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
-            return try {
-                val where: String
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    val values = ContentValues().apply {
-                        put(MediaStore.MediaColumns.DISPLAY_NAME, safe)
-                        put(MediaStore.MediaColumns.MIME_TYPE, mime)
-                        put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Vivah Biodata")
+        // ───────────── PDF without the print dialog ─────────────
+
+        /**
+         * Starts building a PDF from [html] in the background (no print dialog). Poll [pdfStatus] with the same
+         * [id]: "pending", "ok:<where>|<uri>" or "error:<why>" ("error:nohelper" = use the print dialog instead).
+         */
+        @JavascriptInterface
+        fun makePdf(id: String, name: String, html: String, paper: String): Boolean {
+            pdfJobs[id] = "pending"
+            runOnUiThread {
+                try {
+                    val wv = WebView(this@MainActivity)
+                    printView = wv
+                    var started = false
+                    wv.webViewClient = object : WebViewClient() {
+                        override fun onPageFinished(view: WebView, url: String?) {
+                            if (started) return
+                            started = true
+                            // a short pause so fonts and the background pictures are painted
+                            Handler(Looper.getMainLooper()).postDelayed({ writePdf(id, name, paper, view) }, 500)
+                        }
                     }
-                    val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                        ?: throw IllegalStateException("could not create file")
-                    contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
-                        ?: throw IllegalStateException("could not open file")
-                    where = "Downloads/Vivah Biodata/$safe"
-                } else {
-                    val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
-                    val f = File(dir, safe)
-                    f.writeBytes(bytes)
-                    where = f.absolutePath
+                    wv.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+                } catch (e: Exception) {
+                    pdfJobs[id] = "error:${e.message}"
                 }
-                toast("Saved: $where")
-                "ok:$where"
+            }
+            return true
+        }
+
+        @JavascriptInterface
+        fun pdfStatus(id: String): String = pdfJobs[id] ?: "error:unknown job"
+
+        /** Opens a saved file with whatever app handles it. */
+        @JavascriptInterface
+        fun openFile(uri: String, mime: String): Boolean {
+            if (uri.isEmpty()) return false
+            runOnUiThread {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(Uri.parse(uri), mime)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    })
+                } catch (e: Exception) {
+                    toast("No app found to open this file")
+                }
+            }
+            return true
+        }
+
+        /** Shares a saved file; [pkg] targets one app (WhatsApp, Telegram…), empty shows the share sheet. */
+        @JavascriptInterface
+        fun shareFile(uri: String, mime: String, title: String, text: String, pkg: String): Boolean {
+            if (uri.isEmpty()) return false
+            runOnUiThread {
+                val u = Uri.parse(uri)
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = mime
+                    putExtra(Intent.EXTRA_STREAM, u)
+                    putExtra(Intent.EXTRA_SUBJECT, title)
+                    if (text.isNotEmpty()) putExtra(Intent.EXTRA_TEXT, text)
+                    clipData = ClipData.newRawUri(title, u)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                try {
+                    if (pkg.isEmpty()) startActivity(Intent.createChooser(send, title))
+                    else startActivity(Intent(send).setPackage(pkg))
+                } catch (e: Exception) {
+                    if (pkg.isNotEmpty()) {
+                        toast("That app isn't installed – choose another one")
+                        try { startActivity(Intent.createChooser(send, title)) } catch (_: Exception) { }
+                    } else toast("Couldn't open the share sheet")
+                }
+            }
+            return true
+        }
+
+        private fun save(name: String, mime: String, bytes: ByteArray): String =
+            try {
+                val s = store(name, mime, bytes)
+                toast("Saved: ${s.where}")
+                notifySaved(s, mime)
+                "ok:${s.where}|${s.uri ?: ""}"
             } catch (e: Exception) {
                 toast("Couldn't save: ${e.message}")
                 "error:${e.message}"
             }
+    }
+
+    private class Saved(val where: String, val uri: Uri?, val name: String)
+
+    private val pdfJobs = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** Writes the bytes under Downloads/Vivah Biodata (scoped storage, no permission needed). */
+    private fun store(name: String, mime: String, bytes: ByteArray): Saved {
+        val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, safe)
+                put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Vivah Biodata")
+            }
+            val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw IllegalStateException("could not create file")
+            contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                ?: throw IllegalStateException("could not open file")
+            // Android renames duplicates ("name (1).pdf"): show the real name
+            var shown = safe
+            try {
+                contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use {
+                    if (it.moveToFirst()) shown = it.getString(0) ?: safe
+                }
+            } catch (_: Exception) { }
+            return Saved("Downloads/Vivah Biodata/$shown", uri, shown)
+        }
+        // Android 7–9: the app's own folder, shared through FileShareProvider
+        val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+        var f = File(dir, safe)
+        var n = 2
+        while (f.exists()) { f = File(dir, safe.substringBeforeLast('.') + "-$n." + safe.substringAfterLast('.', "bin")); n++ }
+        f.writeBytes(bytes)
+        return Saved(f.absolutePath, Uri.parse("content://$packageName.files/dl/" + Uri.encode(f.name)), f.name)
+    }
+
+    private fun writePdf(id: String, name: String, paper: String, wv: WebView) {
+        val tmp = File(cacheDir, "biodata-$id.pdf")
+        val finish: (String?) -> Unit = { err ->
+            Thread {
+                try {
+                    if (err != null) throw IllegalStateException(err)
+                    val bytes = tmp.readBytes()
+                    val s = store(name, "application/pdf", bytes)
+                    toast("Saved: ${s.where}")
+                    notifySaved(s, "application/pdf")
+                    pdfJobs[id] = "ok:${s.where}|${s.uri ?: ""}"
+                } catch (e: Exception) {
+                    pdfJobs[id] = "error:${e.message}"
+                } finally {
+                    tmp.delete()
+                    runOnUiThread { try { wv.destroy() } catch (_: Exception) { }; printView = null }
+                }
+            }.start()
+        }
+        try {
+            val cls = Class.forName("android.print.PdfWriter")
+            val inst = cls.getField("INSTANCE").get(null)
+            val m = cls.getMethod("write", WebView::class.java, String::class.java, String::class.java, File::class.java, Function1::class.java)
+            m.invoke(inst, wv, name, paper, tmp, finish)
+        } catch (e: Throwable) {
+            pdfJobs[id] = "error:nohelper"
+            try { wv.destroy() } catch (_: Exception) { }
+            printView = null
         }
     }
+
+    // ───────────── notifications ─────────────
+
+    private val channelId = "saved_files"
+
+    /** Asks (once) for the notification permission that Android 13+ requires. */
+    private fun askNotifyPermission() {
+        if (Build.VERSION.SDK_INT < 33) return
+        if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED) return
+        val p = Updater.prefs(this)
+        if (p.getBoolean("asked_notify", false)) return
+        p.edit().putBoolean("asked_notify", true).apply()
+        runOnUiThread { requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 41) }
+    }
+
+    /** "Saved" notification: shows where the file went; tap opens it, "Share" sends it on. */
+    private fun notifySaved(s: Saved, mime: String) {
+        askNotifyPermission()
+        try {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) return
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                nm.createNotificationChannel(
+                    NotificationChannel(channelId, "Saved files", NotificationManager.IMPORTANCE_DEFAULT)
+                        .apply { description = "Tells you where a PDF, picture or backup was saved" }
+                )
+            }
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            val code = (System.currentTimeMillis() % 100000).toInt()
+            val view = if (s.uri != null)
+                Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(s.uri, mime)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            else Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, channelId) else Notification.Builder(this)
+            b.setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentTitle(s.name + " saved")
+                .setContentText(s.where)
+                .setStyle(Notification.BigTextStyle().bigText("Saved to " + s.where + "\nTap to open"))
+                .setContentIntent(PendingIntent.getActivity(this, code, view, flags))
+                .setAutoCancel(true)
+            if (s.uri != null) {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = mime
+                    putExtra(Intent.EXTRA_STREAM, s.uri)
+                    clipData = ClipData.newRawUri(s.name, s.uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                val chooser = Intent.createChooser(send, "Share " + s.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                b.addAction(
+                    Notification.Action.Builder(
+                        Icon.createWithResource(this, android.R.drawable.ic_menu_share), "Share",
+                        PendingIntent.getActivity(this, code + 1, chooser, flags)
+                    ).build()
+                )
+            }
+            nm.notify(code, b.build())
+        } catch (_: Exception) { }
+    }
+}
+
+/** Gives other apps (WhatsApp, Telegram…) read access to a saved file on Android 7–9. */
+class FileShareProvider : ContentProvider() {
+    private fun file(uri: Uri): File? {
+        val ctx = context ?: return null
+        val name = uri.lastPathSegment ?: return null
+        if (name.contains("/") || name.contains("..")) return null
+        val f = File(ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: ctx.filesDir, name)
+        return if (f.isFile) f else null
+    }
+
+    override fun onCreate(): Boolean = true
+
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
+        val f = file(uri) ?: throw java.io.FileNotFoundException(uri.toString())
+        return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)
+    }
+
+    override fun getType(uri: Uri): String? {
+        val n = (uri.lastPathSegment ?: "").lowercase()
+        return when {
+            n.endsWith(".pdf") -> "application/pdf"
+            n.endsWith(".png") -> "image/png"
+            n.endsWith(".html") -> "text/html"
+            n.endsWith(".txt") -> "text/plain"
+            n.endsWith(".json") -> "application/json"
+            else -> "application/octet-stream"
+        }
+    }
+
+    override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor? {
+        val f = file(uri) ?: return null
+        val cols: Array<String> = projection?.map { it }?.toTypedArray() ?: arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
+        val c = MatrixCursor(cols)
+        c.addRow(Array<Any?>(cols.size) { i -> if (cols[i] == OpenableColumns.SIZE) f.length() else f.name })
+        return c
+    }
+
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 0
 }
 
 /** Fires about once a day (while automatic updates are on) to look for a newer release. */
