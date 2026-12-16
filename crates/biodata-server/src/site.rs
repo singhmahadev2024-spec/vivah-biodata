@@ -269,7 +269,7 @@ pub fn default_settings() -> Value {
         "whatsapp": "",
         "header_cta_label": "Open the app",
         "header_cta_url": "",
-        "footer_text": "Free and open source. Your biodata never leaves your device.",
+        "footer_text": "",
         "nav_links": [],
         "socials": [],
         "announcement_on": false,

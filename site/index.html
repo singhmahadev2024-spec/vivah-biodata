@@ -50,6 +50,7 @@ h2{font-size:clamp(25px,3.6vw,34px);margin:0 0 8px;color:var(--primary)}
 .steps p{margin:2px 0 0;color:var(--muted)}
 details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px auto;max-width:760px}summary{cursor:pointer;font-weight:700}
 .cta{background:var(--primary);color:#fff4d8;padding:60px 0}.cta h2{color:#fff4d8}
+.cmpwrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--card)}.cmp{width:100%;border-collapse:collapse;min-width:560px}.cmp th,.cmp td{padding:13px 16px;text-align:center;border-bottom:1px solid var(--line)}.cmp thead th{background:var(--primary);color:#fff4d8}.cmp tbody th{text-align:left;font-weight:600}.cmp tbody tr:last-child>*{border-bottom:0}.cmp td:nth-child(2){background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:600}.y{color:#1d8a4a}@media(prefers-color-scheme:dark){.y{color:#5fd68a}}.fine{text-align:center;color:var(--muted);font-size:13px;margin-top:12px}
 footer{background:#1d1013;color:#e9dcc3;padding:30px 0;font-size:14px}footer a{color:#f3d58a;margin-right:16px}
 a:focus-visible,.btn:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 html:not(.js) [data-aos]{opacity:1!important;transform:none!important}
@@ -59,18 +60,18 @@ html:not(.js) [data-aos]{opacity:1!important;transform:none!important}
 </head>
 <body>
 <header><div class="wrap"><span class="brand">🪔 Vivah Biodata Maker</span>
-<nav><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="download.html">Download</a></nav>
+<nav><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="#compare">Compare</a></nav>
 <a class="btn gold" href="app.html" target="_blank" rel="noopener">Open the app</a></div></header>
 <main>
 <section class="hero"><div class="wrap two">
 <div data-aos="fade-right"><p class="eyebrow">Free · Private · No sign-up</p>
 <h1>A beautiful marriage biodata, ready in minutes</h1>
 <p class="lead">Create a traditional, print-ready biodata in English or any of 22 Indian languages. 32 templates with Lord Ganesha designs, photo, horoscope and family details – saved only on your own device.</p>
-<a class="btn gold" href="app.html" target="_blank" rel="noopener">Create my biodata</a><a class="btn ghost" href="download.html">Download the app</a>
-<p class="note">Opens the editor in a new tab. Works on Android, Windows, macOS, Linux and in your browser.</p></div>
+<a class="btn gold" href="app.html" target="_blank" rel="noopener">Create my biodata</a><a class="btn ghost" href="#features">See features</a>
+<p class="note">Opens the editor in a new tab. Works in any browser – nothing to install.</p></div>
 <div data-aos="zoom-in" data-aos-delay="150"><div class="paper"><div>॥ श्री गणेशाय नमः ॥</div><div style="font-size:34px">🪔</div><div class="l b"></div><div class="l"></div><div class="l"></div><div class="l b"></div><div class="l"></div><div class="l"></div></div></div>
 </div></section>
-<div class="chips wrap"><span class="chip">Android</span><span class="chip">Windows</span><span class="chip">macOS</span><span class="chip">Linux</span><span class="chip">Any web browser</span></div>
+<div class="chips wrap"><span class="chip">No sign-up</span><span class="chip">No watermark</span><span class="chip">Works offline once opened</span><span class="chip">Phone, tablet &amp; computer</span><span class="chip">Always the latest version</span></div>
 <section class="sec" id="features"><div class="wrap"><div class="head" data-aos="fade-up"><h2>Everything a good biodata needs</h2><p>Built for Indian families – simple for you, polished for the reader.</p></div>
 <div class="grid">
 <article class="card" data-aos="fade-up"><div class="ic">🪔</div><h3>Ganesha &amp; traditional designs</h3><p>A top emblem and a faint Ganesha behind the text, in 200+ designs and 20 colours.</p></article>
@@ -80,23 +81,45 @@ html:not(.js) [data-aos]{opacity:1!important;transform:none!important}
 <article class="card" data-aos="fade-up" data-aos-delay="90"><div class="ic">🔒</div><h3>Private by design</h3><p>Your biodata stays on your device unless you choose to share it.</p></article>
 <article class="card" data-aos="fade-up" data-aos-delay="180"><div class="ic">✏️</div><h3>Your own fields</h3><p>Add up to 6 extra fields in every section and rename them.</p></article>
 </div></div></section>
-<section class="sec alt"><div class="wrap"><div class="cnts">
+<section class="sec" id="include"><div class="wrap"><div class="head" data-aos="fade-up"><h2>What goes into your biodata</h2><p>Every section a family expects – each with room for your own extra fields.</p></div>
+<div class="grid">
+<article class="card" data-aos="fade-up"><div class="ic">🧑</div><h3>Personal details</h3><p>Name, date and time of birth, height, weight, complexion, blood group, marital status, religion and more – chosen from simple drop-downs.</p></article>
+<article class="card" data-aos="fade-up" data-aos-delay="90"><div class="ic">🌙</div><h3>Horoscope</h3><p>Rashi, nakshatra, gotra, manglik status and birth place.</p></article>
+<article class="card" data-aos="fade-up" data-aos-delay="180"><div class="ic">🎓</div><h3>Education &amp; profession</h3><p>Several qualifications, employer, designation and income.</p></article>
+<article class="card" data-aos="fade-up"><div class="ic">🏠</div><h3>Family details</h3><p>Parents, brothers and their wives, sisters and their husbands – with occupations.</p></article>
+<article class="card" data-aos="fade-up" data-aos-delay="90"><div class="ic">💞</div><h3>Partner expectations</h3><p>Write what you are looking for in your own words.</p></article>
+<article class="card" data-aos="fade-up" data-aos-delay="180"><div class="ic">📞</div><h3>Contact &amp; photo</h3><p>Address and phone numbers, with a photo you can crop to fit.</p></article>
+</div></div></section>
+<section class="sec alt" id="compare"><div class="wrap"><div class="head" data-aos="fade-up"><h2>How it compares</h2><p>Vivah next to the typical online biodata maker and a plain Word template.</p></div>
+<div class="cmpwrap" data-aos="fade-up"><table class="cmp"><thead><tr><th></th><th>Vivah</th><th>Typical online maker</th><th>Word template</th></tr></thead><tbody>
+<tr><th scope="row">Price</th><td><span class="y">Free</span></td><td>Free with limits, or paid</td><td>Needs Word</td></tr>
+<tr><th scope="row">Account or sign-up</th><td><span class="y">Not needed</span></td><td>Often required</td><td>Not needed</td></tr>
+<tr><th scope="row">Watermark on the file</th><td><span class="y">Never</span></td><td>Common on free plans</td><td>None</td></tr>
+<tr><th scope="row">Your data</th><td><span class="y">Stays on your device</span></td><td>Usually uploaded to a server</td><td>On your computer</td></tr>
+<tr><th scope="row">Indian languages</th><td><span class="y">23</span></td><td>Few</td><td>Depends on your fonts</td></tr>
+<tr><th scope="row">Ganesha &amp; traditional designs</th><td><span class="y">32 templates, 200+ designs</span></td><td>Varies</td><td>Find or draw your own</td></tr>
+<tr><th scope="row">Detailed family section</th><td><span class="y">Siblings with spouses, up to 6 children</span></td><td>Basic</td><td>Type it yourself</td></tr>
+<tr><th scope="row">Works on a phone</th><td><span class="y">Yes</span></td><td>Yes</td><td>Awkward</td></tr>
+<tr><th scope="row">Always up to date</th><td><span class="y">Automatically</span></td><td>Yes</td><td>No</td></tr>
+</tbody></table></div>
+<p class="fine" data-aos="fade-up">General comparison; features differ from site to site.</p></div></section>
+<section class="sec"><div class="wrap"><div class="cnts">
 <div class="cnt" data-aos="fade-up"><b>32</b><span>Templates</span></div><div class="cnt" data-aos="fade-up" data-aos-delay="90"><b>23</b><span>Languages</span></div><div class="cnt" data-aos="fade-up" data-aos-delay="180"><b>200+</b><span>Ganesha designs</span></div><div class="cnt" data-aos="fade-up" data-aos-delay="270"><b>₹0</b><span>Cost, forever</span></div>
 </div></div></section>
-<section class="sec" id="how"><div class="wrap"><div class="head" data-aos="fade-up"><h2>Three simple steps</h2></div>
+<section class="sec alt" id="how"><div class="wrap"><div class="head" data-aos="fade-up"><h2>Three simple steps</h2></div>
 <ol class="steps">
 <li data-aos="fade-up"><span class="num">1</span><div><b>Fill in your details</b><p>Pick the language and enter personal, family, education, horoscope and contact details.</p></div></li>
 <li data-aos="fade-up" data-aos-delay="90"><span class="num">2</span><div><b>Choose a template</b><p>Preview live. Change colour, Ganesha design, paper size and font.</p></div></li>
 <li data-aos="fade-up" data-aos-delay="180"><span class="num">3</span><div><b>Save and share</b><p>Download a PDF, print it, or send it to WhatsApp or email.</p></div></li>
 </ol></div></section>
-<section class="sec alt" id="faq"><div class="wrap"><div class="head" data-aos="fade-up"><h2>Questions people ask</h2></div>
+<section class="sec" id="faq"><div class="wrap"><div class="head" data-aos="fade-up"><h2>Questions people ask</h2></div>
 <details data-aos="fade-up"><summary>Is my biodata stored online?</summary><p>No. Everything stays on your device.</p></details>
 <details data-aos="fade-up"><summary>Is it really free?</summary><p>Yes. No watermark and no sign-up. The project is open source.</p></details>
-<details data-aos="fade-up"><summary>Which devices does it work on?</summary><p>Android, Windows, macOS, Linux and any modern web browser.</p></details>
+<details data-aos="fade-up"><summary>Which devices does it work on?</summary><p>Any phone, tablet or computer with a modern web browser. There is nothing to install, and you always get the latest version.</p></details>
 <details data-aos="fade-up"><summary>Can I print it on A4?</summary><p>Yes – choose A4 or US Letter and save as PDF or print directly.</p></details>
 </div></section>
 <section class="cta"><div class="wrap center" data-aos="zoom-in"><h2>Make your biodata today</h2><p>It takes about five minutes.</p><a class="btn gold" href="app.html" target="_blank" rel="noopener">Open the app</a></div></section>
 </main>
-<footer><div class="wrap"><a href="download.html">Download</a><a href="https://github.com/singhmahadev2024-spec/vivah-biodata">Source code</a><p>🪔 Free and open source. Your biodata never leaves your device.</p></div></footer>
+<footer><div class="wrap center">🪔 Vivah Biodata Maker</div></footer>
 <script>try{if(window.AOS)AOS.init({duration:700,easing:'ease-out-cubic',once:true,offset:60,disable:matchMedia('(prefers-reduced-motion: reduce)').matches})}catch(e){}</script>
 </body></html>

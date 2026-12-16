@@ -188,7 +188,7 @@ impl AppState {
         }
         // Check at most twice a day.
         let last: i64 = platform::ls_get("vb_upd_last").await.and_then(|v| v.parse().ok()).unwrap_or(0);
-        if platform::now_ms().await - last > 12 * 3600 * 1000 {
+        if !cfg!(feature = "web") && platform::now_ms().await - last > 12 * 3600 * 1000 {
             self.check_updates(true);
         }
     }

@@ -96,7 +96,9 @@ pub fn Drawer() -> Element {
                 DrawerItem { icon: "save", label: "Save & share", onclick: move |_| go(Dialog::Save) }
                 DrawerItem { icon: "share", label: "Share (WhatsApp, Telegram…)", onclick: move |_| go(Dialog::Share) }
                 DrawerItem { icon: "print", label: "Print", onclick: move |_| { st.drawer.set(false); st.print_now(); } }
-                DrawerItem { icon: "refresh", label: "Updates", onclick: move |_| go(Dialog::Updates) }
+                if !cfg!(feature = "web") {
+                    DrawerItem { icon: "refresh", label: "Updates", onclick: move |_| go(Dialog::Updates) }
+                }
                 div { class: "dsep" }
                 DrawerItem { icon: "folder", label: "My saved biodatas", onclick: move |_| go(Dialog::Library) }
                 DrawerItem { icon: "file", label: "Open a backup file", onclick: move |_| {
