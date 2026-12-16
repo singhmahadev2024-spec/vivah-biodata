@@ -10,3 +10,5 @@ Edit these files, commit, and the site updates on the next deploy. Please only a
 `contact.json` – `{"email":"you@example.com","whatsapp":"919876543210"}`. When filled, the footer shows a Contact column and a floating WhatsApp button appears. Empty = hidden.
 
 The website built into the admin server (`/admin` → Website / Site settings) has the same pieces: add a **Testimonials** module (with optional star rating), a **Counters** module for user counts, a **Split** module for a promo panel, and set the e-mail and WhatsApp number under Site settings → Contact. Hidden starter modules are included on the home page of a fresh database.
+
+`stats.json` also accepts `"families": 5000` – the hero badge then reads “Trusted by 5,000+ families across India” (shown only at 100 or more; use a number you can stand behind).
