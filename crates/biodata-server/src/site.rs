@@ -71,7 +71,7 @@ pub const MODULES: &[M] = &[
     ] },
     M { t: "testimonials", name: "Testimonials", help: "Only add real quotes from real users.", fields: &[
         f("title", "Heading", K::T),
-        f("items", "Quotes", K::List(&[f("quote", "Quote", K::L), f("name", "Name", K::T), f("role", "Role / city", K::T)])),
+        f("items", "Quotes", K::List(&[f("quote", "Quote", K::L), f("name", "Name", K::T), f("role", "Role / city", K::T), f("rating", "Rating (1-5, optional)", K::T)])),
     ] },
     M { t: "pricing", name: "Pricing / plans", help: "One or more plans.", fields: &[
         HEAD[0], HEAD[1],
@@ -528,8 +528,15 @@ fn render_module(m: &Value, st: &Value, idx: usize, a: &str) -> String {
             let qs: String = items(m, "items")
                 .iter()
                 .enumerate()
-                .map(|(n, i)| format!("<blockquote class=\"card\"{}><div class=\"txt\">{}</div><footer><b>{}</b> <span>{}</span></footer></blockquote>", aos(a, n), rich(s(i, "quote")), esc(s(i, "name")), esc(s(i, "role"))))
+                .map(|(n, i)| {
+                    let r: usize = s(i, "rating").trim().parse().unwrap_or(0).min(5);
+                    let stars = if r > 0 { format!("<div class=\"stars\" aria-label=\"{r} out of 5\">{}{}</div>", "★".repeat(r), "☆".repeat(5 - r)) } else { String::new() };
+                    format!("<blockquote class=\"card\"{}>{stars}<div class=\"txt\">{}</div><footer><b>{}</b> <span>{}</span></footer></blockquote>", aos(a, n), rich(s(i, "quote")), esc(s(i, "name")), esc(s(i, "role")))
+                })
                 .collect();
+            if qs.is_empty() {
+                return String::new();
+            }
             format!("<section class=\"sec{alt}\"><div class=\"wrap\">{}<div class=\"grid\">{qs}</div></div></section>", head(m, a))
         }
         "pricing" => {
@@ -789,7 +796,7 @@ a:focus-visible,summary:focus-visible,.btn:focus-visible{outline:3px solid var(-
 .slim{padding:20px 0}.callout{display:flex;gap:16px;align-items:flex-start;background:color-mix(in srgb,var(--accent) 18%,var(--card));border:1px solid var(--accent);border-left-width:6px;border-radius:14px;padding:18px 20px}.callout .ic{font-size:30px}.callout h3{margin:0 0 4px}\
 .spacer{position:relative}.rule{border:0;border-top:1px solid var(--line);position:absolute;left:50%;top:50%;width:min(1040px,92%);transform:translateX(-50%);margin:0}\
 footer.bot{padding:44px 0 30px}footer.bot .links a{text-decoration:none;opacity:.9}footer.bot .links a:hover{opacity:1;text-decoration:underline}footer.bot .links{padding-bottom:16px;border-bottom:1px solid #ffffff22}\
-@media(max-width:820px){.split{grid-template-columns:1fr;gap:24px}.split.rev .sp-vis{order:0}.sec{padding:48px 0}}\
+.stars{color:#e0a100;letter-spacing:2px;font-size:18px;margin-bottom:6px}.wafab{position:fixed;right:18px;bottom:18px;z-index:30;width:56px;height:56px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;text-decoration:none;box-shadow:0 8px 22px #0004;transition:transform .2s}.wafab:hover{transform:scale(1.08)}footer.bot .contact{margin-top:12px}\n@media(max-width:820px){.split{grid-template-columns:1fr;gap:24px}.split.rev .sp-vis{order:0}.sec{padding:48px 0}}\
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}[data-aos]{opacity:1!important;transform:none!important}}";
 
 fn font_stack(st: &Value) -> &'static str {
@@ -924,7 +931,23 @@ pub fn render_page(page: &Value, cx: &Ctx) -> String {
     if !gh.is_empty() {
         h.push_str(&format!("<a href=\"{}\" rel=\"noopener\">Source code</a>", esc(&gh)));
     }
-    h.push_str(&format!("</div><div>{} {}</div></div></footer></body></html>", esc(s(st, "logo")), esc(s(st, "footer_text"))));
+    let mail = s(st, "email");
+    let wa: String = s(st, "whatsapp").chars().filter(char::is_ascii_digit).collect();
+    let mut contact = String::new();
+    if mail.contains('@') && !mail.contains(['"', '<', '>', ' ']) {
+        contact.push_str(&format!("<a href=\"mailto:{0}\">✉️ {0}</a>", esc(mail)));
+    }
+    if wa.len() >= 8 {
+        contact.push_str(&format!("<a href=\"https://wa.me/{wa}\" rel=\"noopener\">💬 +{wa}</a>"));
+    }
+    if !contact.is_empty() {
+        h.push_str(&format!("</div><div class=\"links contact\">{contact}"));
+    }
+    h.push_str(&format!("</div><div>{} {}</div></div></footer>", esc(s(st, "logo")), esc(s(st, "footer_text"))));
+    if wa.len() >= 8 {
+        h.push_str(&format!("<a class=\"wafab\" href=\"https://wa.me/{wa}\" rel=\"noopener\" aria-label=\"Chat on WhatsApp\">💬</a>"));
+    }
+    h.push_str("</body></html>");
     h
 }
 
@@ -992,6 +1015,9 @@ pub fn default_pages() -> Vec<(&'static str, &'static str, &'static str, bool, i
             {"title":"Fill in your details","text":"Pick the language, then enter personal, family, education, horoscope and contact details with easy drop-downs for dates, height and weight."},
             {"title":"Choose a template","text":"Preview live. Change the theme colour, the Ganesha design, the paper size and the font."},
             {"title":"Save and share","text":"Download a PDF, print it, or send it straight to WhatsApp or email."}]})),
+        m(json!({"type":"counters","hidden":true,"title":"Trusted by families","items":[{"prefix":"","value":"","suffix":"+","label":"Biodatas created"}]})),
+        m(json!({"type":"split","hidden":true,"eyebrow":"New","title":"Share your biodata as a link","body":"Edit this text before you show it – only publish it if the feature really exists.","icon":"🔗","label":"Learn more","url":"/contact"})),
+        m(json!({"type":"testimonials","hidden":true,"title":"What our users say","items":[]})),
         m(json!({"type":"pricing","title":"Free. Really.","subtitle":"No watermark, no account, no limit.","items":[
             {"name":"Everyone","price":"₹0","period":"forever","features":"All 32 templates\nAll 23 languages\nPDF, print, PNG, web page\nAndroid, Windows, macOS, Linux and web\nOpen source","cta_label":"Start now","cta_url":"https://singhmahadev2024-spec.github.io/vivah-biodata/app.html","highlight":true}]})),
         m(json!({"type":"faq","title":"Questions people ask","items":[
@@ -1106,5 +1132,19 @@ mod tests {
         assert!(!h2.contains("data-aos=") && !h2.contains("/assets/aos.js"));
         assert_eq!(clean_anim(Some(&json!("evil\" onload=x"))), "");
         assert_eq!(clean_anim(Some(&json!("zoom-in"))), "zoom-in");
+    }
+
+    #[test]
+    fn whatsapp_button_contact_and_stars() {
+        let mut st = default_settings();
+        st["whatsapp"] = json!("+91 98765 43210");
+        st["email"] = json!("hi@example.org");
+        let mods = json!([{"type":"testimonials","items":[{"quote":"Nice","name":"A","role":"B","rating":"4"}]},{"type":"testimonials","items":[]}]);
+        let page = json!({"slug":"x","title":"X","status":"published","modules":clean_modules(&mods)});
+        let h = render_page(&page, &Ctx { settings: &st, nav: vec![], base: "https://example.org".into(), preview: false });
+        assert!(h.contains("class=\"wafab\"") && h.contains("wa.me/919876543210") && h.contains("mailto:hi@example.org"));
+        assert!(h.contains("★★★★☆"));
+        let h2 = render_page(&page, &Ctx { settings: &default_settings(), nav: vec![], base: String::new(), preview: false });
+        assert!(!h2.contains("class=\"wafab\""));
     }
 }

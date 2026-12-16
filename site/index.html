@@ -82,7 +82,8 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}.faqs summa
 details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:10px auto;max-width:780px}summary{cursor:pointer;font-weight:700}details p{color:var(--muted);margin:8px 0 0}
 /* cta + footer */
 .cta{background:linear-gradient(135deg,var(--primary),#4d1019);color:#fff4d8;padding:64px 0}.cta h2{font-family:var(--serif);font-weight:500;font-size:clamp(26px,4vw,38px);margin:0 0 8px}.cta p{opacity:.9}.cta .btn{background:var(--accent);border-color:var(--accent);color:#2a1a00}
-footer{background:#1d1013;color:#e9dcc3;padding:44px 0 24px;font-size:14px}footer .cols{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:28px}footer h4{margin:0 0 10px;color:#fff;font-size:13px;letter-spacing:.12em;text-transform:uppercase}footer a{display:block;color:#e9dcc3;text-decoration:none;margin:5px 0}footer a:hover{color:#f3d58a}footer .bot{border-top:1px solid #ffffff22;margin-top:26px;padding-top:16px;color:#bfae9a}
+footer{background:#1d1013;color:#e9dcc3;padding:44px 0 24px;font-size:14px}footer .cols{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:28px}footer h4{margin:0 0 10px;color:#fff;font-size:13px;letter-spacing:.12em;text-transform:uppercase}footer a{display:block;color:#e9dcc3;text-decoration:none;margin:5px 0}footer a:hover{color:#f3d58a}.wafab{position:fixed;right:18px;bottom:18px;z-index:30;width:56px;height:56px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;text-decoration:none;box-shadow:0 8px 22px #0004}
+footer .bot{border-top:1px solid #ffffff22;margin-top:26px;padding-top:16px;color:#bfae9a}
 a:focus-visible,.btn:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 html:not(.js) [data-aos]{opacity:1!important;transform:none!important}
 @media(max-width:860px){nav{display:none}.banner{grid-template-columns:1fr;padding:28px}footer .cols{grid-template-columns:1fr 1fr}.sec{padding:52px 0}}
@@ -174,6 +175,7 @@ html:not(.js) [data-aos]{opacity:1!important;transform:none!important}
 <div><div class="brand" style="color:#fff">🪔 Vivah</div><p>A free, private marriage biodata maker with traditional and modern templates for every family.</p></div>
 <div><h4>Quick links</h4><a href="#how">How it works</a><a href="#why">Features</a><a href="#templates">Templates</a><a href="#compare">Compare</a></div>
 <div><h4>Resources</h4><a href="#guides">Biodata guides</a><a href="#tips">Checklist</a><a href="#languages">Languages</a><a href="#about">About</a><a href="#faq">FAQ</a></div>
+<div id="fcontact" hidden><h4>Contact</h4></div>
 <div><h4>Get started</h4><a href="app.html" target="_blank" rel="noopener">Create free biodata →</a></div>
 </div><div class="bot">🪔 Vivah Biodata Maker</div></div></footer>
 <script>
@@ -196,6 +198,15 @@ var r=document.getElementById('rail'),pg=document.getElementById('pg');function 
    c.appendChild(t('b','',String(x.name).slice(0,60)));if(x.place)c.appendChild(t('small','',String(x.place).slice(0,60)));g.appendChild(c)});
   document.getElementById('reviews').hidden=false;
   if(window.AOS)AOS.refreshHard();
+ });
+
+ get('landing/contact.json').then(function(c){
+  if(!c)return;var box=document.getElementById('fcontact'),n=0;
+  var wa=String(c.whatsapp||'').replace(/\D/g,''),em=String(c.email||'');
+  if(/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(em)){var a=t('a','','✉️ '+em);a.href='mailto:'+em;box.appendChild(a);n++}
+  if(wa.length>=8){var w=t('a','','💬 +'+wa);w.href='https://wa.me/'+wa;box.appendChild(w);n++;
+   var f=t('a','wafab','💬');f.href='https://wa.me/'+wa;f.setAttribute('aria-label','Chat on WhatsApp');document.body.appendChild(f)}
+  if(n)box.hidden=false;
  });
  get('landing/stats.json').then(function(st){
   if(!st||!(st.biodatas_created>=100))return;
