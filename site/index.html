@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vivah – Free Marriage Biodata Maker</title>
-<meta name="description" content="Create a traditional Indian marriage biodata in minutes. 32 Ganesha templates, 23 languages, PDF and image export. Free, private, no sign-up.">
+<title>Vivah – Free Marriage Biodata Maker with Ganesha Templates</title>
+<meta name="description" content="Create a marriage biodata in minutes: 32 traditional and modern templates, 23 languages, PDF and image download. Free, private, no sign-up.">
 <meta name="theme-color" content="#7a1f2e">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,114 +12,148 @@
 <script src="landing/aos.js"></script>
 <script>document.documentElement.classList.add('js')</script>
 <style>
-:root{--primary:#7a1f2e;--accent:#d4a017;--ink:#2a1a14;--muted:#6f5f55;--bg:#fffaf1;--alt:#f6eddc;--card:#fff;--line:#eadfc9}
-@media(prefers-color-scheme:dark){:root{--ink:#f4e9d8;--muted:#c4b49f;--bg:#1b1114;--alt:#24161a;--card:#2b1b20;--line:#42292f}}
+:root{--primary:#7a1f2e;--rose:#a63a55;--accent:#d4a017;--ink:#2b1a1f;--muted:#6f5f64;--bg:#fff;--soft:#fdf3f1;--card:#fff;--line:#efe1de;--serif:Georgia,"Times New Roman","Noto Serif Devanagari",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",Arial,sans-serif}
+@media(prefers-color-scheme:dark){:root{--ink:#f6ebe8;--muted:#c9b6b8;--bg:#1b1114;--soft:#24161a;--card:#2b1b20;--line:#42292f;--rose:#e58aa3}}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",Arial,sans-serif;color:var(--ink);background:var(--bg)}
-a{color:var(--primary)}.wrap{max-width:1080px;margin:0 auto;padding:0 20px}.center{text-align:center}
-header{position:sticky;top:0;z-index:10;background:var(--primary);color:#fff4d8;border-bottom:3px solid var(--accent)}
-header .wrap{display:flex;align-items:center;gap:16px;min-height:60px}
-.brand{font-weight:700;font-size:18px;margin-right:auto}
-header nav a{color:#fff4d8;text-decoration:none;margin:0 8px;font-size:15px}
-.btn{display:inline-block;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:700;border:2px solid transparent;margin:4px 8px 4px 0;transition:transform .2s,box-shadow .2s}
-.btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px #0003}
-.gold{background:var(--accent);color:#2a1a00}.ghost{border-color:currentColor;color:inherit}.pri{background:var(--primary);color:#fff}
-header .btn{padding:8px 16px;margin:0}
-.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--primary),#4d1019);color:#fff4d8;padding:72px 0 80px}
-.hero::before{content:'';position:absolute;width:520px;height:520px;right:-120px;top:-180px;border-radius:50%;background:radial-gradient(circle,#ffffff22,#0000 70%)}
-.two{position:relative;display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
-.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:13px;font-weight:700;color:#f3d58a;margin:0}
-h1{font-size:clamp(30px,5vw,50px);line-height:1.15;margin:8px 0 14px}.lead{font-size:19px;opacity:.95}
-.note{font-size:14px;opacity:.85}
-.paper{width:min(320px,100%);margin:auto;background:#fffaf0;border:6px double #c99a2e;border-radius:6px;padding:26px;color:#7a1f2e;box-shadow:0 22px 50px #0007;transform:rotate(2deg);text-align:center}
-.paper .l{height:8px;border-radius:4px;background:#e8d9b0;margin:12px 0}.paper .l.b{background:#c99a2e;width:60%;margin-left:auto;margin-right:auto}
-.chips{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:26px 0;border-bottom:1px solid var(--line)}
-.chip{padding:9px 20px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-weight:600}
-.sec{padding:64px 0}.alt{background:var(--alt)}
-h2{font-size:clamp(25px,3.6vw,34px);margin:0 0 8px;color:var(--primary)}
-.head{text-align:center;max-width:680px;margin:0 auto 34px}.head p{color:var(--muted)}
-.head h2::after{content:'';display:block;width:56px;height:4px;border-radius:4px;background:var(--accent);margin:12px auto 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;transition:transform .25s,box-shadow .25s,border-color .25s}
-.card:hover{transform:translateY(-4px);box-shadow:0 14px 34px #0002;border-color:var(--accent)}
-.card .ic{font-size:30px}.card h3{margin:8px 0 6px;font-size:18px}.card p{margin:0}
-.cnts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px;text-align:center}
-.cnt b{display:block;font-size:clamp(32px,5vw,46px);color:var(--primary);line-height:1.1}.cnt span{color:var(--muted)}
-.steps{list-style:none;margin:auto;padding:0;max-width:720px;display:grid;gap:18px}
-.steps li{display:flex;gap:16px}.num{flex:0 0 42px;height:42px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
-.steps p{margin:2px 0 0;color:var(--muted)}
-details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px auto;max-width:760px}summary{cursor:pointer;font-weight:700}
-.cta{background:var(--primary);color:#fff4d8;padding:60px 0}.cta h2{color:#fff4d8}
-.cmpwrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--card)}.cmp{width:100%;border-collapse:collapse;min-width:560px}.cmp th,.cmp td{padding:13px 16px;text-align:center;border-bottom:1px solid var(--line)}.cmp thead th{background:var(--primary);color:#fff4d8}.cmp tbody th{text-align:left;font-weight:600}.cmp tbody tr:last-child>*{border-bottom:0}.cmp td:nth-child(2){background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:600}.y{color:#1d8a4a}@media(prefers-color-scheme:dark){.y{color:#5fd68a}}.fine{text-align:center;color:var(--muted);font-size:13px;margin-top:12px}
-footer{background:#1d1013;color:#e9dcc3;padding:30px 0;font-size:14px}footer a{color:#f3d58a;margin-right:16px}
-a:focus-visible,.btn:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+body{margin:0;font:16px/1.6 var(--sans);color:var(--ink);background:var(--bg)}
+a{color:var(--primary)}.wrap{max-width:1120px;margin:0 auto;padding:0 20px}.center{text-align:center}
+@media(prefers-color-scheme:dark){a{color:var(--rose)}}
+/* header */
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:18px;min-height:64px}
+.brand{display:flex;align-items:center;gap:8px;font-family:var(--serif);font-weight:700;font-size:20px;color:var(--primary);text-decoration:none;margin-right:auto}
+@media(prefers-color-scheme:dark){.brand{color:var(--ink)}}
+nav a{color:var(--ink);text-decoration:none;padding:7px 12px;border-radius:999px;font-size:15px}nav a:hover{background:var(--soft)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 26px;border-radius:999px;text-decoration:none;font-weight:700;background:var(--primary);color:#fff;border:2px solid var(--primary);transition:transform .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px #7a1f2e44}
+.btn.sm{padding:8px 18px;font-size:14px}.btn.line{background:transparent;color:var(--primary)}
+@media(prefers-color-scheme:dark){.btn{background:var(--rose);border-color:var(--rose);color:#2b0a14}.btn.line{background:transparent;color:var(--rose)}}
+/* hero */
+.hero{background:radial-gradient(900px 420px at 15% 0,#f6d3d8aa,#0000 70%),radial-gradient(800px 400px at 90% 10%,#f9e3b8aa,#0000 70%),var(--soft);padding:56px 0 46px;text-align:center}
+.pill{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--rose);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px}
+h1{font-family:var(--serif);font-weight:500;font-size:clamp(34px,6vw,60px);line-height:1.12;margin:18px auto 14px;max-width:820px}
+h1 em{color:var(--rose);font-style:italic}
+.lead{max-width:680px;margin:0 auto 18px;color:var(--muted);font-size:18px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 22px}.tags span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-size:13px;font-weight:600}
+.prev{display:flex;justify-content:center;align-items:flex-end;gap:18px;margin-top:34px}
+.prev img{width:min(210px,28vw);border-radius:10px;box-shadow:0 16px 40px #0003;border:1px solid var(--line);background:#fff}
+.prev img:nth-child(2){width:min(240px,32vw);transform:translateY(-14px)}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;max-width:760px;margin:34px auto 0}
+.stats b{display:block;font-family:var(--serif);font-size:30px;color:var(--primary)}.stats span{font-size:13px;color:var(--muted)}
+@media(prefers-color-scheme:dark){.stats b{color:var(--rose)}}
+/* feature banner */
+.banner{margin:48px auto;background:var(--soft);border:1px solid var(--line);border-radius:28px;padding:44px;display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:center}
+.banner h2{font-family:var(--serif);font-weight:500;font-size:clamp(26px,4vw,38px);line-height:1.2;margin:0 0 10px}.banner p{color:var(--muted)}
+.share{display:grid;grid-template-columns:1fr 1fr;gap:10px}.share div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center;font-weight:600}.share i{display:block;font-style:normal;font-size:28px}
+/* trust */
+.trust{border-block:1px solid var(--line);background:var(--card)}.trust .wrap{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:center;padding-block:14px;font-size:14px;font-weight:600;color:var(--muted)}.trust span::before{content:'✓ ';color:#1d8a4a}
+/* sections */
+.sec{padding:72px 0}.sec.soft{background:var(--soft)}
+.eyebrow{display:block;text-transform:uppercase;letter-spacing:.16em;font-size:12px;font-weight:700;color:var(--rose);margin-bottom:8px}
+h2.t{font-family:var(--serif);font-weight:600;font-size:clamp(26px,4vw,38px);margin:0 0 8px}.sub{color:var(--muted);max-width:620px;margin:0 auto 38px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;transition:transform .25s,box-shadow .25s,border-color .25s}
+.card:hover{transform:translateY(-4px);box-shadow:0 16px 36px #0002;border-color:var(--rose)}
+.card h3{margin:10px 0 6px;font-size:18px}.card p{margin:0;color:var(--muted);font-size:15px}
+.ic{width:46px;height:46px;border-radius:14px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:22px}
+.sec.soft .ic{background:var(--bg)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;max-width:940px;margin:auto}
+.step{text-align:center}.num{width:44px;height:44px;border-radius:50%;background:var(--soft);color:var(--primary);font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;border:1px solid var(--line)}
+/* carousel */
+.car{position:relative}.rail{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 4px 18px;scrollbar-width:thin}
+.tpl{flex:0 0 190px;scroll-snap-align:start;text-decoration:none;color:var(--ink);text-align:center}
+.tpl img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:1px solid var(--line);box-shadow:0 8px 24px #0002;background:#fff;transition:transform .25s}.tpl:hover img{transform:translateY(-5px)}
+.tpl span{display:block;margin-top:8px;font-size:14px;font-weight:600}
+.cbtn{display:flex;gap:8px;justify-content:flex-end;margin-bottom:6px}.cbtn button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;cursor:pointer}.cbtn button:hover{border-color:var(--rose)}
+/* compare */
+.cmpwrap{overflow-x:auto;border:1px solid var(--line);border-radius:18px;background:var(--card)}.cmp{width:100%;border-collapse:collapse;min-width:560px}.cmp th,.cmp td{padding:13px 16px;text-align:center;border-bottom:1px solid var(--line)}.cmp thead th{background:var(--primary);color:#fff}.cmp tbody th{text-align:left;font-weight:600}.cmp tr:last-child>*{border-bottom:0}.cmp td:nth-child(2){background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:600}.fine{text-align:center;color:var(--muted);font-size:13px;margin-top:12px}
+/* tips */
+.tip small{color:var(--rose);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:11px}.tip ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:15px}
+/* faq */
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:10px auto;max-width:780px}summary{cursor:pointer;font-weight:700}details p{color:var(--muted);margin:8px 0 0}
+/* cta + footer */
+.cta{background:linear-gradient(135deg,var(--primary),#4d1019);color:#fff4d8;padding:64px 0}.cta h2{font-family:var(--serif);font-weight:500;font-size:clamp(26px,4vw,38px);margin:0 0 8px}.cta p{opacity:.9}.cta .btn{background:var(--accent);border-color:var(--accent);color:#2a1a00}
+footer{background:#1d1013;color:#e9dcc3;padding:44px 0 24px;font-size:14px}footer .cols{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:28px}footer h4{margin:0 0 10px;color:#fff;font-size:13px;letter-spacing:.12em;text-transform:uppercase}footer a{display:block;color:#e9dcc3;text-decoration:none;margin:5px 0}footer a:hover{color:#f3d58a}footer .bot{border-top:1px solid #ffffff22;margin-top:26px;padding-top:16px;color:#bfae9a}
+a:focus-visible,.btn:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 html:not(.js) [data-aos]{opacity:1!important;transform:none!important}
-@media(max-width:820px){.two{grid-template-columns:1fr}.paper{transform:none;width:240px}header nav{display:none}.sec{padding:48px 0}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}[data-aos]{opacity:1!important;transform:none!important}}
+@media(max-width:860px){nav{display:none}.banner{grid-template-columns:1fr;padding:28px}footer .cols{grid-template-columns:1fr 1fr}.sec{padding:52px 0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}[data-aos]{opacity:1!important;transform:none!important}}
 </style>
 </head>
 <body>
-<header><div class="wrap"><span class="brand">🪔 Vivah Biodata Maker</span>
-<nav><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="#compare">Compare</a></nav>
-<a class="btn gold" href="app.html" target="_blank" rel="noopener">Open the app</a></div></header>
-<main>
-<section class="hero"><div class="wrap two">
-<div data-aos="fade-right"><p class="eyebrow">Free · Private · No sign-up</p>
-<h1>A beautiful marriage biodata, ready in minutes</h1>
-<p class="lead">Create a traditional, print-ready biodata in English or any of 22 Indian languages. 32 templates with Lord Ganesha designs, photo, horoscope and family details – saved only on your own device.</p>
-<a class="btn gold" href="app.html" target="_blank" rel="noopener">Create my biodata</a><a class="btn ghost" href="#features">See features</a>
-<p class="note">Opens the editor in a new tab. Works in any browser – nothing to install.</p></div>
-<div data-aos="zoom-in" data-aos-delay="150"><div class="paper"><div>॥ श्री गणेशाय नमः ॥</div><div style="font-size:34px">🪔</div><div class="l b"></div><div class="l"></div><div class="l"></div><div class="l b"></div><div class="l"></div><div class="l"></div></div></div>
+<header><div class="wrap"><a class="brand" href="#top">🪔 Vivah</a>
+<nav><a href="#how">How it works</a><a href="#why">Features</a><a href="#templates">Templates</a><a href="#compare">Compare</a><a href="#faq">FAQ</a></nav>
+<a class="btn sm" href="app.html" target="_blank" rel="noopener">Create biodata</a></div></header>
+<main id="top">
+<section class="hero"><div class="wrap">
+<span class="pill" data-aos="fade-down">Free · Private · No sign-up</span>
+<h1 data-aos="fade-up">Create your free <em>marriage biodata</em> in just a few clicks</h1>
+<p class="lead" data-aos="fade-up" data-aos-delay="80">A free marriage biodata maker with 32 traditional and modern templates, Lord Ganesha designs and 23 languages. From form to print-ready PDF in about five minutes.</p>
+<div class="tags" data-aos="fade-up" data-aos-delay="140"><span>All free</span><span>No sign-up</span><span>32 templates</span><span>23 languages</span></div>
+<a class="btn" href="app.html" target="_blank" rel="noopener" data-aos="zoom-in" data-aos-delay="200">✏️ Create my biodata – it's free</a>
+<div class="prev" data-aos="fade-up" data-aos-delay="260"><img src="landing/t/ganesha-ivory-photo.webp" alt="Sample biodata template"><img src="landing/t/classic-red-photo.webp" alt="Sample biodata template"><img src="landing/t/peacock-teal-photo.webp" alt="Sample biodata template"></div>
+<div class="stats" data-aos="fade-up"><div><b>32</b><span>Templates</span></div><div><b>23</b><span>Languages</span></div><div><b>200+</b><span>Ganesha designs</span></div><div><b>₹0</b><span>Always free</span></div></div>
 </div></section>
-<div class="chips wrap"><span class="chip">No sign-up</span><span class="chip">No watermark</span><span class="chip">Works offline once opened</span><span class="chip">Phone, tablet &amp; computer</span><span class="chip">Always the latest version</span></div>
-<section class="sec" id="features"><div class="wrap"><div class="head" data-aos="fade-up"><h2>Everything a good biodata needs</h2><p>Built for Indian families – simple for you, polished for the reader.</p></div>
-<div class="grid">
-<article class="card" data-aos="fade-up"><div class="ic">🪔</div><h3>Ganesha &amp; traditional designs</h3><p>A top emblem and a faint Ganesha behind the text, in 200+ designs and 20 colours.</p></article>
-<article class="card" data-aos="fade-up" data-aos-delay="90"><div class="ic">🌐</div><h3>23 languages</h3><p>Hindi, Marathi, Tamil, Telugu, Bengali, Gujarati, Punjabi, Urdu and more.</p></article>
-<article class="card" data-aos="fade-up" data-aos-delay="180"><div class="ic">📄</div><h3>PDF, print, image</h3><p>A4 or US Letter PDF, or a PNG for WhatsApp status.</p></article>
-<article class="card" data-aos="fade-up"><div class="ic">👨‍👩‍👧‍👦</div><h3>Complete family details</h3><p>Siblings with spouses and occupations, up to 6 children, education, horoscope and contact.</p></article>
-<article class="card" data-aos="fade-up" data-aos-delay="90"><div class="ic">🔒</div><h3>Private by design</h3><p>Your biodata stays on your device unless you choose to share it.</p></article>
-<article class="card" data-aos="fade-up" data-aos-delay="180"><div class="ic">✏️</div><h3>Your own fields</h3><p>Add up to 6 extra fields in every section and rename them.</p></article>
+<div class="wrap"><section class="banner" data-aos="fade-up"><div><span class="eyebrow">Share it your way</span><h2>Send your biodata to anyone, in a tap</h2><p>Save a crisp A4 or US Letter PDF, a picture for a WhatsApp status, or print it straight from your browser.</p><a class="btn" href="app.html" target="_blank" rel="noopener">Try it now</a></div>
+<div class="share"><div><i>📄</i>PDF</div><div><i>🖼️</i>Image</div><div><i>💬</i>WhatsApp</div><div><i>🖨️</i>Print</div></div></section></div>
+<div class="trust"><div class="wrap"><span>100% private</span><span>Instant PDF</span><span>32 templates</span><span>Every template free</span><span>Works on mobile</span></div></div>
+<section class="sec" id="how"><div class="wrap center"><span class="eyebrow" data-aos="fade-up">Simple process</span><h2 class="t" data-aos="fade-up">Create your marriage biodata in 3 easy steps</h2><p class="sub" data-aos="fade-up">No design skills needed. From form to professional PDF in minutes.</p>
+<div class="steps"><div class="card step" data-aos="fade-up"><div class="num">1</div><h3>Enter your information</h3><p>Fill in personal, family, education, profession and horoscope details. Add a photo.</p></div>
+<div class="card step" data-aos="fade-up" data-aos-delay="90"><div class="num">2</div><h3>Choose a template</h3><p>Preview live. Change the colour, the Ganesha design, the font and the paper size.</p></div>
+<div class="card step" data-aos="fade-up" data-aos-delay="180"><div class="num">3</div><h3>Download your PDF</h3><p>Check everything looks right, then save, print or share it.</p></div></div>
+<p style="margin-top:30px"><a class="btn" href="app.html" target="_blank" rel="noopener">Start creating now</a></p></div></section>
+<section class="sec soft" id="why"><div class="wrap center"><span class="eyebrow" data-aos="fade-up">Why choose us</span><h2 class="t" data-aos="fade-up">Everything you need for a perfect biodata</h2><p class="sub" data-aos="fade-up">We make the whole process simple – from entering details to a print-ready PDF.</p>
+<div class="grid" style="text-align:left">
+<div class="card" data-aos="fade-up"><div class="ic">🪔</div><h3>Ganesha &amp; traditional designs</h3><p>A top emblem and a faint Ganesha behind the text, in 200+ designs and 20 colours.</p></div>
+<div class="card" data-aos="fade-up" data-aos-delay="90"><div class="ic">📄</div><h3>High-quality PDF</h3><p>A4 or US Letter, print-ready with crisp text. Share by WhatsApp or e-mail.</p></div>
+<div class="card" data-aos="fade-up" data-aos-delay="180"><div class="ic">🔒</div><h3>Private by design</h3><p>Your biodata stays on your device. Nothing is uploaded unless you choose to share it.</p></div>
+<div class="card" data-aos="fade-up"><div class="ic">🌙</div><h3>Horoscope details</h3><p>Rashi, nakshatra, gotra, manglik status, birth time and place.</p></div>
+<div class="card" data-aos="fade-up" data-aos-delay="90"><div class="ic">🌐</div><h3>23 languages</h3><p>Hindi, Marathi, Tamil, Telugu, Bengali, Gujarati, Punjabi, Urdu and more.</p></div>
+<div class="card" data-aos="fade-up" data-aos-delay="180"><div class="ic">📱</div><h3>Works on any device</h3><p>Phone, tablet or computer. Nothing to install – you always get the latest version.</p></div>
+<div class="card" data-aos="fade-up"><div class="ic">👨‍👩‍👧‍👦</div><h3>Complete family section</h3><p>Brothers and their wives, sisters and their husbands, up to 6 children – with occupations.</p></div>
+<div class="card" data-aos="fade-up" data-aos-delay="90"><div class="ic">✏️</div><h3>Your own fields</h3><p>Add up to 6 extra fields in every section and rename them as you like.</p></div>
+<div class="card" data-aos="fade-up" data-aos-delay="180"><div class="ic">💸</div><h3>No watermark, no charge</h3><p>No sign-up, no account and no credit line on your file.</p></div>
 </div></div></section>
-<section class="sec" id="include"><div class="wrap"><div class="head" data-aos="fade-up"><h2>What goes into your biodata</h2><p>Every section a family expects – each with room for your own extra fields.</p></div>
-<div class="grid">
-<article class="card" data-aos="fade-up"><div class="ic">🧑</div><h3>Personal details</h3><p>Name, date and time of birth, height, weight, complexion, blood group, marital status, religion and more – chosen from simple drop-downs.</p></article>
-<article class="card" data-aos="fade-up" data-aos-delay="90"><div class="ic">🌙</div><h3>Horoscope</h3><p>Rashi, nakshatra, gotra, manglik status and birth place.</p></article>
-<article class="card" data-aos="fade-up" data-aos-delay="180"><div class="ic">🎓</div><h3>Education &amp; profession</h3><p>Several qualifications, employer, designation and income.</p></article>
-<article class="card" data-aos="fade-up"><div class="ic">🏠</div><h3>Family details</h3><p>Parents, brothers and their wives, sisters and their husbands – with occupations.</p></article>
-<article class="card" data-aos="fade-up" data-aos-delay="90"><div class="ic">💞</div><h3>Partner expectations</h3><p>Write what you are looking for in your own words.</p></article>
-<article class="card" data-aos="fade-up" data-aos-delay="180"><div class="ic">📞</div><h3>Contact &amp; photo</h3><p>Address and phone numbers, with a photo you can crop to fit.</p></article>
-</div></div></section>
-<section class="sec alt" id="compare"><div class="wrap"><div class="head" data-aos="fade-up"><h2>How it compares</h2><p>Vivah next to the typical online biodata maker and a plain Word template.</p></div>
+<section class="sec" id="templates"><div class="wrap"><div class="center"><span class="eyebrow" data-aos="fade-up">Real examples</span><h2 class="t" data-aos="fade-up">See what your marriage biodata will look like</h2><p class="sub" data-aos="fade-up">All 32 templates, shown with sample details. Tap any one to start with it.</p></div>
+<div class="car" data-aos="fade-up"><div class="cbtn"><button type="button" id="pv" aria-label="Previous">‹</button><button type="button" id="nx" aria-label="Next">›</button></div><div class="rail" id="rail"><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/blush-ornate-photo.webp" alt="Blush Ornate biodata template"><span>Blush Ornate</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/classic-minimal-photo.webp" alt="Classic Minimal biodata template"><span>Classic Minimal</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/classic-red-photo.webp" alt="Classic Red biodata template"><span>Classic Red</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/emerald-temple-photo.webp" alt="Emerald Temple biodata template"><span>Emerald Temple</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/festive-banner-photo.webp" alt="Festive Banner biodata template"><span>Festive Banner</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/ganesha-dawn-photo.webp" alt="Ganesha Dawn biodata template"><span>Ganesha Dawn</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/ganesha-emerald-photo.webp" alt="Ganesha Emerald biodata template"><span>Ganesha Emerald</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/ganesha-ivory-photo.webp" alt="Ganesha Ivory biodata template"><span>Ganesha Ivory</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/ganesha-lotus-photo.webp" alt="Ganesha Lotus biodata template"><span>Ganesha Lotus</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/ganesha-midnight-photo.webp" alt="Ganesha Midnight biodata template"><span>Ganesha Midnight</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/ganesha-temple-photo.webp" alt="Ganesha Temple biodata template"><span>Ganesha Temple</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/heritage-parchment-photo.webp" alt="Heritage Parchment biodata template"><span>Heritage Parchment</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/ivory-gold-photo.webp" alt="Ivory Gold biodata template"><span>Ivory Gold</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/jade-scallop-photo.webp" alt="Jade Scallop biodata template"><span>Jade Scallop</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/kesari-scallop-photo.webp" alt="Kesari Scallop biodata template"><span>Kesari Scallop</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/marigold-garland-photo.webp" alt="Marigold Garland biodata template"><span>Marigold Garland</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/midnight-gold-photo.webp" alt="Midnight Gold biodata template"><span>Midnight Gold</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/mono-triple-photo.webp" alt="Mono Triple biodata template"><span>Mono Triple</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/navy-gold-photo.webp" alt="Navy Gold biodata template"><span>Navy Gold</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/peacock-teal-photo.webp" alt="Peacock Teal biodata template"><span>Peacock Teal</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/pearl-dots-photo.webp" alt="Pearl Dots biodata template"><span>Pearl Dots</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/petal-blush-photo.webp" alt="Petal Blush biodata template"><span>Petal Blush</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/rose-blossom-photo.webp" alt="Rose Blossom biodata template"><span>Rose Blossom</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/royal-maroon-photo.webp" alt="Royal Maroon biodata template"><span>Royal Maroon</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/royal-medallion-photo.webp" alt="Royal Medallion biodata template"><span>Royal Medallion</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/royal-purple-photo.webp" alt="Royal Purple biodata template"><span>Royal Purple</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/saffron-marigold-photo.webp" alt="Saffron Marigold biodata template"><span>Saffron Marigold</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/sandalwood-photo.webp" alt="Sandalwood biodata template"><span>Sandalwood</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/shubh-labh-photo.webp" alt="Shubh Labh biodata template"><span>Shubh Labh</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/sunrise-saffron-photo.webp" alt="Sunrise Saffron biodata template"><span>Sunrise Saffron</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/temple-arch-photo.webp" alt="Temple Arch biodata template"><span>Temple Arch</span></a><a class="tpl" href="app.html" target="_blank" rel="noopener"><img loading="lazy" src="landing/t/turquoise-tiles-photo.webp" alt="Turquoise Tiles biodata template"><span>Turquoise Tiles</span></a></div></div></div></section>
+<section class="sec soft" id="compare"><div class="wrap"><div class="center"><span class="eyebrow" data-aos="fade-up">How it compares</span><h2 class="t" data-aos="fade-up">Vivah next to the usual options</h2><p class="sub" data-aos="fade-up">A typical online biodata maker and a plain Word template, side by side.</p></div>
 <div class="cmpwrap" data-aos="fade-up"><table class="cmp"><thead><tr><th></th><th>Vivah</th><th>Typical online maker</th><th>Word template</th></tr></thead><tbody>
-<tr><th scope="row">Price</th><td><span class="y">Free</span></td><td>Free with limits, or paid</td><td>Needs Word</td></tr>
-<tr><th scope="row">Account or sign-up</th><td><span class="y">Not needed</span></td><td>Often required</td><td>Not needed</td></tr>
-<tr><th scope="row">Watermark on the file</th><td><span class="y">Never</span></td><td>Common on free plans</td><td>None</td></tr>
-<tr><th scope="row">Your data</th><td><span class="y">Stays on your device</span></td><td>Usually uploaded to a server</td><td>On your computer</td></tr>
-<tr><th scope="row">Indian languages</th><td><span class="y">23</span></td><td>Few</td><td>Depends on your fonts</td></tr>
-<tr><th scope="row">Ganesha &amp; traditional designs</th><td><span class="y">32 templates, 200+ designs</span></td><td>Varies</td><td>Find or draw your own</td></tr>
-<tr><th scope="row">Detailed family section</th><td><span class="y">Siblings with spouses, up to 6 children</span></td><td>Basic</td><td>Type it yourself</td></tr>
-<tr><th scope="row">Works on a phone</th><td><span class="y">Yes</span></td><td>Yes</td><td>Awkward</td></tr>
-<tr><th scope="row">Always up to date</th><td><span class="y">Automatically</span></td><td>Yes</td><td>No</td></tr>
-</tbody></table></div>
-<p class="fine" data-aos="fade-up">General comparison; features differ from site to site.</p></div></section>
-<section class="sec"><div class="wrap"><div class="cnts">
-<div class="cnt" data-aos="fade-up"><b>32</b><span>Templates</span></div><div class="cnt" data-aos="fade-up" data-aos-delay="90"><b>23</b><span>Languages</span></div><div class="cnt" data-aos="fade-up" data-aos-delay="180"><b>200+</b><span>Ganesha designs</span></div><div class="cnt" data-aos="fade-up" data-aos-delay="270"><b>₹0</b><span>Cost, forever</span></div>
+<tr><th scope="row">Price</th><td>Free</td><td>Free with limits, or paid</td><td>Needs Word</td></tr>
+<tr><th scope="row">Account or sign-up</th><td>Not needed</td><td>Often required</td><td>Not needed</td></tr>
+<tr><th scope="row">Watermark on the file</th><td>Never</td><td>Common on free plans</td><td>None</td></tr>
+<tr><th scope="row">Your data</th><td>Stays on your device</td><td>Usually uploaded</td><td>On your computer</td></tr>
+<tr><th scope="row">Indian languages</th><td>23</td><td>Few</td><td>Depends on fonts</td></tr>
+<tr><th scope="row">Ganesha &amp; traditional designs</th><td>32 templates, 200+ designs</td><td>Varies</td><td>Find or draw your own</td></tr>
+<tr><th scope="row">Detailed family section</th><td>Siblings with spouses, up to 6 children</td><td>Basic</td><td>Type it yourself</td></tr>
+<tr><th scope="row">Always up to date</th><td>Automatically</td><td>Yes</td><td>No</td></tr>
+</tbody></table></div><p class="fine">General comparison; features differ from site to site.</p></div></section>
+<section class="sec" id="tips"><div class="wrap center"><span class="eyebrow" data-aos="fade-up">Tips &amp; checklist</span><h2 class="t" data-aos="fade-up">Make your biodata stand out</h2><p class="sub" data-aos="fade-up">A few simple habits that make a biodata easy to read and trust.</p>
+<div class="grid" style="text-align:left">
+<div class="card tip" data-aos="fade-up"><small>Checklist</small><h3>What to include</h3><ul><li>Full name, date and time of birth</li><li>Height, education, profession</li><li>Family background and siblings</li><li>Horoscope details, if your family uses them</li><li>Contact number of a parent or guardian</li></ul></div>
+<div class="card tip" data-aos="fade-up" data-aos-delay="90"><small>Tips</small><h3>Keep it clear</h3><ul><li>Use a recent, clear, well-lit photo</li><li>Keep details short and factual</li><li>Check spellings and dates twice</li><li>Prefer one page, easy to print</li></ul></div>
+<div class="card tip" data-aos="fade-up" data-aos-delay="180"><small>Sharing</small><h3>Share safely</h3><ul><li>Send it only to people you trust</li><li>Think before adding your full address</li><li>Share the PDF, not your phone gallery</li><li>Keep an editable copy for later</li></ul></div>
 </div></div></section>
-<section class="sec alt" id="how"><div class="wrap"><div class="head" data-aos="fade-up"><h2>Three simple steps</h2></div>
-<ol class="steps">
-<li data-aos="fade-up"><span class="num">1</span><div><b>Fill in your details</b><p>Pick the language and enter personal, family, education, horoscope and contact details.</p></div></li>
-<li data-aos="fade-up" data-aos-delay="90"><span class="num">2</span><div><b>Choose a template</b><p>Preview live. Change colour, Ganesha design, paper size and font.</p></div></li>
-<li data-aos="fade-up" data-aos-delay="180"><span class="num">3</span><div><b>Save and share</b><p>Download a PDF, print it, or send it to WhatsApp or email.</p></div></li>
-</ol></div></section>
-<section class="sec" id="faq"><div class="wrap"><div class="head" data-aos="fade-up"><h2>Questions people ask</h2></div>
-<details data-aos="fade-up"><summary>Is my biodata stored online?</summary><p>No. Everything stays on your device.</p></details>
-<details data-aos="fade-up"><summary>Is it really free?</summary><p>Yes. No watermark and no sign-up. The project is open source.</p></details>
-<details data-aos="fade-up"><summary>Which devices does it work on?</summary><p>Any phone, tablet or computer with a modern web browser. There is nothing to install, and you always get the latest version.</p></details>
-<details data-aos="fade-up"><summary>Can I print it on A4?</summary><p>Yes – choose A4 or US Letter and save as PDF or print directly.</p></details>
-</div></section>
-<section class="cta"><div class="wrap center" data-aos="zoom-in"><h2>Make your biodata today</h2><p>It takes about five minutes.</p><a class="btn gold" href="app.html" target="_blank" rel="noopener">Open the app</a></div></section>
+<section class="sec soft" id="faq"><div class="wrap center"><span class="eyebrow" data-aos="fade-up">FAQs</span><h2 class="t" data-aos="fade-up">Frequently asked questions</h2><p class="sub" data-aos="fade-up">Everything you need to know about the biodata maker.</p>
+<div style="text-align:left">
+<details data-aos="fade-up"><summary>How do I create a marriage biodata online?</summary><p>Open the app, fill in your details, pick a template and save the PDF. It usually takes about five minutes.</p></details>
+<details data-aos="fade-up"><summary>Is it really free?</summary><p>Yes. There is no sign-up, no watermark and no charge for any template.</p></details>
+<details data-aos="fade-up"><summary>Can I download my biodata as a PDF?</summary><p>Yes – as an A4 or US Letter PDF, or as a picture for sharing on WhatsApp. You can also print it.</p></details>
+<details data-aos="fade-up"><summary>Can I make it in Marathi, Hindi or another language?</summary><p>Yes. 23 languages are supported, including Hindi, Marathi, Tamil, Telugu, Bengali, Gujarati, Punjabi and Urdu.</p></details>
+<details data-aos="fade-up"><summary>Is my personal information safe?</summary><p>Your biodata is created and saved on your own device. Nothing is uploaded unless you choose to share it.</p></details>
+<details data-aos="fade-up"><summary>Can I edit it later?</summary><p>Yes. Your biodata is saved in the app on your device, so you can reopen it, change it and save a new PDF.</p></details>
+<details data-aos="fade-up"><summary>Which devices does it work on?</summary><p>Any phone, tablet or computer with a modern browser. Nothing to install, and you always get the latest version.</p></details>
+</div></div></section>
+<section class="cta"><div class="wrap center" data-aos="zoom-in"><h2>Ready to create your marriage biodata?</h2><p>It takes about five minutes – free, private and with no sign-up.</p><a class="btn" href="app.html" target="_blank" rel="noopener">Create biodata now</a></div></section>
 </main>
-<footer><div class="wrap center">🪔 Vivah Biodata Maker</div></footer>
-<script>try{if(window.AOS)AOS.init({duration:700,easing:'ease-out-cubic',once:true,offset:60,disable:matchMedia('(prefers-reduced-motion: reduce)').matches})}catch(e){}</script>
+<footer><div class="wrap"><div class="cols">
+<div><div class="brand" style="color:#fff">🪔 Vivah</div><p>A free, private marriage biodata maker with traditional and modern templates for every family.</p></div>
+<div><h4>Quick links</h4><a href="#how">How it works</a><a href="#why">Features</a><a href="#templates">Templates</a><a href="#compare">Compare</a></div>
+<div><h4>Resources</h4><a href="#tips">Biodata checklist</a><a href="#tips">Tips</a><a href="#faq">FAQ</a></div>
+<div><h4>Get started</h4><a href="app.html" target="_blank" rel="noopener">Create free biodata →</a></div>
+</div><div class="bot">🪔 Vivah Biodata Maker</div></div></footer>
+<script>
+try{if(window.AOS)AOS.init({duration:700,easing:'ease-out-cubic',once:true,offset:60,disable:matchMedia('(prefers-reduced-motion: reduce)').matches})}catch(e){}
+var r=document.getElementById('rail');document.getElementById('nx').onclick=function(){r.scrollBy({left:r.clientWidth*.8,behavior:'smooth'})};document.getElementById('pv').onclick=function(){r.scrollBy({left:-r.clientWidth*.8,behavior:'smooth'})};
+</script>
 </body></html>
