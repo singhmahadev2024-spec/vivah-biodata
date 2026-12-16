@@ -126,6 +126,7 @@ jobs:
           cp site/index.html "$PUB/index.html"
           mkdir -p "$PUB/landing"
           cp crates/biodata-server/src/assets/aos.js crates/biodata-server/src/assets/aos.css crates/biodata-server/src/assets/AOS-LICENSE.txt "$PUB/landing/"
+          cp site/reviews.json site/stats.json "$PUB/landing/"
           mkdir -p "$PUB/landing/t" && cp crates/biodata-app/assets/thumbs/*-photo.webp "$PUB/landing/t/"
           test -f "$PUB/app.html" && test -f "$PUB/landing/aos.js" && test -f "$PUB/landing/t/classic-red-photo.webp"
           echo "PUB=$PUB" >> "$GITHUB_ENV"
