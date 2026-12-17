@@ -35,3 +35,7 @@ earnings are kept), `COOKIE_SECURE`, `MAX_EVENTS`. Set `site_url` in Site settin
 ## Animations and more modules
 
 New modules: split (text + picture), counters, logos, comparison, timeline, team, notice, spacer. Animations use AOS (bundled at `/assets/`, no external requests): choose a site default under Site settings → Animations and override it per module ("Scroll animation"). Pages show everything without JavaScript or with reduced motion.
+
+## Design (Site settings → Brand)
+
+**Design** switches between *Blush* (centred hero with flowers, pink glow, bold headings) and *Classic* (split hero). **Soft section background** and **Hero glow colour** set the tints; **Main colour** and **Accent colour** recolour buttons, headings and the header. On the Hero module, tick **Centred layout** to use the flower hero. Everything on every page – text, order, visibility, animation – is edited under **Website**.

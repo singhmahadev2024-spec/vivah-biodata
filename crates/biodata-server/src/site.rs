@@ -53,6 +53,7 @@ pub const MODULES: &[M] = &[
         f("primary_label", "Main button text", K::T), f("primary_url", "Main button link", K::U),
         f("secondary_label", "Second button text", K::T), f("secondary_url", "Second button link", K::U),
         f("note", "Small note under buttons", K::T), f("image", "Picture (optional – a sample biodata card is drawn if empty)", K::I),
+        f("centered", "Centred layout with flowers and three sample cards", K::B),
     ] },
     M { t: "stats", name: "Numbers strip", help: "Three or four headline numbers.", fields: &[
         f("items", "Numbers", K::List(&[f("value", "Number", K::T), f("label", "Label", K::T)])),
@@ -259,6 +260,9 @@ pub fn default_settings() -> Value {
         "primary": "#7a1f2e",
         "accent": "#c99a2e",
         "font": "sans",
+        "style": "blush",
+        "soft": "#fdf1ee",
+        "tint": "#f9d6d2",
         "site_url": "",
         "app_url": "https://singhmahadev2024-spec.github.io/vivah-biodata/app.html",
         "download_url": "https://singhmahadev2024-spec.github.io/vivah-biodata/download.html",
@@ -305,6 +309,9 @@ pub fn clean_settings(v: &Value) -> Value {
     }
     o.insert("primary".into(), Value::String(color(g("primary"), "#7a1f2e")));
     o.insert("accent".into(), Value::String(color(g("accent"), "#c99a2e")));
+    o.insert("style".into(), Value::String(if g("style") == "classic" { "classic".into() } else { "blush".into() }));
+    o.insert("soft".into(), Value::String(color(g("soft"), "#fdf1ee")));
+    o.insert("tint".into(), Value::String(color(g("tint"), "#f9d6d2")));
     o.insert("font".into(), Value::String(if g("font") == "serif" { "serif".into() } else { "sans".into() }));
     o.insert("announcement_on".into(), Value::Bool(v.get("announcement_on").and_then(Value::as_bool).unwrap_or(false)));
     o.insert("animations".into(), Value::Bool(v.get("animations").and_then(Value::as_bool).unwrap_or(true)));
@@ -475,6 +482,24 @@ fn render_module(m: &Value, st: &Value, idx: usize, a: &str) -> String {
             } else {
                 format!("<img class=\"shot\" src=\"{}\" alt=\"\" loading=\"eager\">", esc(image))
             };
+            if m.get("centered").and_then(Value::as_bool).unwrap_or(false) {
+                let flower = |side: &str, flip: bool| format!("<svg class=\"fl {side}\" viewBox=\"0 0 200 200\" aria-hidden=\"true\"><g fill=\"#f4b6bf\"><circle cx=\"{0}\" cy=\"60\" r=\"38\"/><circle cx=\"{1}\" cy=\"44\" r=\"28\"/><circle cx=\"{2}\" cy=\"112\" r=\"28\"/></g><g fill=\"#e98fa0\"><circle cx=\"{0}\" cy=\"64\" r=\"22\"/><circle cx=\"{1}\" cy=\"48\" r=\"15\"/></g><g fill=\"#7a8f3a\"><ellipse cx=\"{3}\" cy=\"120\" rx=\"30\" ry=\"12\" transform=\"rotate({4} {3} 120)\"/><ellipse cx=\"{5}\" cy=\"140\" rx=\"26\" ry=\"10\" transform=\"rotate({6} {5} 140)\"/></g></svg>", if flip { 140 } else { 60 }, if flip { 92 } else { 108 }, if flip { 164 } else { 36 }, if flip { 80 } else { 120 }, if flip { -35 } else { 35 }, if flip { 114 } else { 86 }, if flip { -70 } else { 70 });
+                let card = |cls: &str| format!("<div class=\"paper mini {cls}\" aria-hidden=\"true\"><div class=\"inv\">॥ श्री गणेशाय नमः ॥</div><div class=\"ln w60\"></div><div class=\"ln\"></div><div class=\"ln\"></div><div class=\"ln w60\"></div><div class=\"ln\"></div></div>");
+                let prev = if image.is_empty() { format!("<div class=\"prev\">{}{}{}</div>", card("a"), card("b"), card("c")) } else { format!("<div class=\"prev\"><img class=\"shot\" src=\"{}\" alt=\"\"></div>", esc(image)) };
+                return format!(
+                    "<section class=\"hero heroc\">{}{}<div class=\"wrap center\"><div{}>{}<h1>{}</h1><p class=\"lead\">{}</p><div class=\"btns\">{}{}</div>{}</div><div{}>{prev}</div></div></section>",
+                    flower("l", false),
+                    flower("r", true),
+                    aos_k(a, "fade-up", 0),
+                    if s(m, "eyebrow").is_empty() { String::new() } else { format!("<p class=\"eyebrow pillc\">{}</p>", esc(s(m, "eyebrow"))) },
+                    inline(s(m, "title")),
+                    inline(s(m, "subtitle")).replace('\n', "<br>"),
+                    button(s(m, "primary_label"), s(m, "primary_url"), "pri"),
+                    button(s(m, "secondary_label"), s(m, "secondary_url"), "ghost"),
+                    if s(m, "note").is_empty() { String::new() } else { format!("<p class=\"note\">{}</p>", esc(s(m, "note"))) },
+                    aos_k(a, "zoom-in", 2),
+                );
+            }
             format!(
                 "<section class=\"hero\"><div class=\"wrap two\"><div{}>{}<h1>{}</h1><p class=\"lead\">{}</p><div class=\"btns\">{}{}</div>{}</div><div class=\"vis\"{}>{visual}</div></div></section>",
                 aos_k(a, "fade-right", 0),
@@ -799,6 +824,20 @@ footer.bot{padding:44px 0 30px}footer.bot .links a{text-decoration:none;opacity:
 .stars{color:#e0a100;letter-spacing:2px;font-size:18px;margin-bottom:6px}.wafab{position:fixed;right:18px;bottom:18px;z-index:30;width:56px;height:56px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;text-decoration:none;box-shadow:0 8px 22px #0004;transition:transform .2s}.wafab:hover{transform:scale(1.08)}footer.bot .contact{margin-top:12px}\n@media(max-width:820px){.split{grid-template-columns:1fr;gap:24px}.split.rev .sp-vis{order:0}.sec{padding:48px 0}}\
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}[data-aos]{opacity:1!important;transform:none!important}}";
 
+const CSS_BLUSH: &str = "\
+body.blush{--alt:var(--soft)}\
+body.blush h2{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-weight:800;letter-spacing:-.01em}\
+body.blush .hero{background:radial-gradient(900px 460px at 10% 0,var(--tint),#0000 70%),radial-gradient(800px 420px at 94% 6%,var(--tint),#0000 70%),linear-gradient(#fdf1ee,#fff8f5);color:#2b1a1f;--ink:#2b1a1f;--muted:#6f5f64}\
+body.blush .hero h1{font-family:Georgia,'Times New Roman',serif;font-weight:500;color:#2b1a1f}body.blush .hero h1 em{color:var(--primary);font-style:italic}\
+body.blush .hero .lead,body.blush .hero .note{color:#6f5f64;opacity:1}\
+body.blush .hero .btn.ghost{color:var(--primary);border-color:var(--primary)}body.blush .hero .btn.pri{background:var(--primary);color:#fff}\
+body.blush .pillc,body.blush .hero .eyebrow{display:inline-block;background:#fbe3ec;color:var(--primary);border-radius:999px;padding:6px 14px;letter-spacing:.14em}\
+.heroc{text-align:center;padding:56px 0 46px}.heroc .btns{justify-content:center}.heroc .lead{max-width:680px;margin:0 auto 18px}.heroc h1{max-width:820px;margin:16px auto 14px;font-size:clamp(34px,6vw,58px);line-height:1.12}\
+.heroc .fl{position:absolute;width:min(340px,30vw);top:-10px;pointer-events:none}.heroc .fl.l{left:-30px}.heroc .fl.r{right:-30px}\
+.heroc .prev{display:flex;justify-content:center;align-items:flex-end;gap:18px;margin-top:34px}\
+.paper.mini{width:min(200px,28vw);padding:16px;transform:none;background:#fffaf0;border:4px double #c99a2e}.paper.mini.b{width:min(230px,32vw);transform:translateY(-14px)}.paper.mini .ln{height:8px;background:#e8d9b0;border-radius:4px;margin:12px 0}.paper.mini .ln.w60{background:#c99a2e;width:60%;margin-left:auto;margin-right:auto}.paper.mini{box-shadow:0 16px 40px #0003}\
+@media(prefers-color-scheme:dark){body.blush .hero .btn.ghost{color:var(--primary)}body.blush .hero a{color:var(--primary)}}";
+
 fn font_stack(st: &Value) -> &'static str {
     if s(st, "font") == "serif" {
         "Georgia,'Noto Serif Devanagari','Times New Roman',serif"
@@ -863,7 +902,8 @@ pub fn render_page(page: &Value, cx: &Ctx) -> String {
         // AOS (MIT, served from this server) + our small starter; without scripts everything simply shows
         h.push_str("<link rel=\"stylesheet\" href=\"/assets/aos.css\"><script src=\"/assets/aos.js\"></script><script src=\"/assets/site.js\"></script>");
     }
-    h.push_str(&format!("<style>:root{{--primary:{};--accent:{};--font:{}}}{}{}</style></head><body>", esc(s(st, "primary")), esc(s(st, "accent")), font_stack(st), CSS, CSS_MORE));
+    let blush = s(st, "style") != "classic";
+    h.push_str(&format!("<style>:root{{--primary:{};--accent:{};--font:{};--soft:{};--tint:{}}}{}{}{}</style></head><body{}>", esc(s(st, "primary")), esc(s(st, "accent")), font_stack(st), esc(s(st, "soft")), esc(s(st, "tint")), CSS, CSS_MORE, CSS_BLUSH, if blush { " class=\"blush\"" } else { "" }));
 
     if st.get("announcement_on").and_then(Value::as_bool).unwrap_or(false) && !s(st, "announcement_text").is_empty() {
         let u = clean_url(s(st, "announcement_url"));
@@ -1000,7 +1040,7 @@ fn m(v: Value) -> Value {
 /// Pages created the first time the server starts: (slug, title, description, in_nav, nav_order, modules).
 pub fn default_pages() -> Vec<(&'static str, &'static str, &'static str, bool, i64, Value)> {
     let home = Value::Array(vec![
-        m(json!({"type":"hero","eyebrow":"Free · Private · No sign-up","title":"A beautiful marriage biodata, ready in minutes","subtitle":"Create a traditional, print-ready biodata in English or any of 22 Indian languages. 32 templates with Lord Ganesha designs, photo, horoscope and family details – saved only on your own device.","primary_label":"Create my biodata","primary_url":"https://singhmahadev2024-spec.github.io/vivah-biodata/app.html","secondary_label":"Download the app","secondary_url":"/download","note":"Works on Android, Windows, macOS, Linux and in your browser."})),
+        m(json!({"type":"hero","centered":true,"eyebrow":"Free · Private · No sign-up","title":"A beautiful marriage biodata, ready in minutes","subtitle":"Create a traditional, print-ready biodata in English or any of 22 Indian languages. 32 templates with Lord Ganesha designs, photo, horoscope and family details – saved only on your own device.","primary_label":"Create my biodata","primary_url":"https://singhmahadev2024-spec.github.io/vivah-biodata/app.html","secondary_label":"Download the app","secondary_url":"/download","note":"Works on Android, Windows, macOS, Linux and in your browser."})),
         m(json!({"type":"logos","title":"Works on","items":[{"name":"Android"},{"name":"Windows"},{"name":"macOS"},{"name":"Linux"},{"name":"Any web browser"}]})),
         m(json!({"type":"stats","items":[{"value":"32","label":"Ready templates"},{"value":"23","label":"Languages"},{"value":"200+","label":"Ganesha designs"},{"value":"₹0","label":"Cost, forever"}]})),
         m(json!({"type":"features","title":"Everything a good biodata needs","subtitle":"Built for Indian families – simple for you, polished for the reader.","items":[
