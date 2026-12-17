@@ -1,0 +1,24 @@
+# One-click deploy of the admin + marketing site on Render:
+#   Render dashboard -> New -> Blueprint -> pick this repository.
+# You will be asked for ADMIN_PASSWORD (at least 10 characters) - choose it yourself; it is never stored in git.
+# The disk keeps pages, accounts and analytics across restarts (needs a paid instance; remove the disk block for a free demo).
+services:
+  - type: web
+    name: vivah-admin
+    runtime: docker
+    dockerfilePath: ./Dockerfile.server
+    plan: starter
+    healthCheckPath: /healthz
+    envVars:
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: PORT
+        value: "8080"
+      - key: DATABASE_PATH
+        value: /data/vivah-admin.db
+      - key: RETENTION_DAYS
+        value: "30"
+    disk:
+      name: vivah-data
+      mountPath: /data
+      sizeGB: 1

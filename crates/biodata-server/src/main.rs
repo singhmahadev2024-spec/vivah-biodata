@@ -519,6 +519,7 @@ pub fn app(st: AppState) -> Router {
         .route("/api/admin/site/revisions/{id}/restore", post(cms::revision_restore))
         .route("/api/admin/site/settings", get(cms::settings_get).merge(axum::routing::put(cms::settings_put).layer(big())))
         .route("/api/admin/site/preview", post(cms::preview_create).layer(big()))
+        .route("/api/admin/site/export", post(cms::export_page).layer(big()))
         .route("/api/events", post(ingest).options(preflight))
         .route("/api/admin/login", post(login))
         .route("/api/admin/logout", post(logout))

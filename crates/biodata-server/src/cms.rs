@@ -396,6 +396,25 @@ pub async fn preview_create(State(st): State<AppState>, h: HeaderMap, Json(b): J
     Json(json!({ "url": format!("/preview/{tok}") })).into_response()
 }
 
+/// Finished page as a standalone file for GitHub Pages (or any static host).
+pub async fn export_page(State(st): State<AppState>, h: HeaderMap, Json(b): Json<PageBody>) -> Response {
+    guard!(st, h, true, "site_view");
+    let slug = site::clean_slug(&b.slug);
+    let slug = if slug.is_empty() { "home".to_string() } else { slug };
+    let page = json!({
+        "slug": slug, "title": site::text(&b.title, 80), "description": site::text(&b.description, 200),
+        "status": "published", "in_nav": false, "nav_order": 0, "modules": site::clean_modules(&b.modules),
+    });
+    let stg = settings(&st);
+    let cx = site::Ctx { settings: &stg, nav: Vec::new(), base: String::new(), preview: false };
+    let html = site::render_page(&page, &cx)
+        .replace("href=\"/assets/aos.css\"", "href=\"landing/aos.css\"")
+        .replace("src=\"/assets/aos.js\"", "src=\"landing/aos.js\"")
+        .replace("src=\"/assets/site.js\"", "src=\"landing/site.js\"");
+    let name = if slug == "home" { "index.html".to_string() } else { format!("{slug}.html") };
+    Json(json!({ "filename": name, "html": html })).into_response()
+}
+
 pub async fn preview_show(State(st): State<AppState>, h: HeaderMap, Path(tok): Path<String>) -> Response {
     if let Err(e) = authed(&st, &h, false, "site_view") {
         return e;
@@ -417,6 +436,7 @@ const ROUTES: &[(&str, &str, &str, &str, &str)] = &[
     ("GET", "/assets/{name}", "Website", "public", "Bundled animation library (AOS) and site script"),
     ("GET", "/sitemap.xml", "Website", "public", "Sitemap listing published pages"),
     ("GET", "/robots.txt", "Website", "public", "Search-engine rules (follows the “allow indexing” setting)"),
+    ("POST", "/api/admin/site/export", "Website", "site_view", "Export a page as a standalone file for GitHub Pages / static hosting"),
     ("GET", "/preview/{token}", "Website", "site_view", "Preview of an unsaved page (expires after 10 minutes)"),
     ("GET", "/healthz", "System", "public", "Health check for the host"),
     ("POST", "/api/events", "Collector", "public", "Receives anonymous usage events from the apps"),

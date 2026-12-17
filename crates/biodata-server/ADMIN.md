@@ -39,3 +39,13 @@ New modules: split (text + picture), counters, logos, comparison, timeline, team
 ## Design (Site settings → Brand)
 
 **Design** switches between *Blush* (centred hero with flowers, pink glow, bold headings) and *Classic* (split hero). **Soft section background** and **Hero glow colour** set the tints; **Main colour** and **Accent colour** recolour buttons, headings and the header. On the Hero module, tick **Centred layout** to use the flower hero. Everything on every page – text, order, visibility, animation – is edited under **Website**.
+
+## Two ways to run the website from the panel
+
+**A. Deploy the server (everything live and editable).** In Render choose *New → Blueprint* and pick this repository (`render.yaml` is included).
+Enter your own `ADMIN_PASSWORD` when asked. After the first start open `/admin`, then in *Site settings* set **Public address** (`site_url`).
+The same image runs anywhere Docker runs: `docker build -f Dockerfile.server -t vivah-admin .`
+
+**B. Export to GitHub Pages (stay static).** Edit a page under *Website*, press **Export for GitHub Pages**, and save the downloaded file as
+`site/index.html` in the repository (the animation files are copied automatically by the workflow). Commit it and the Pages site updates on the next deploy.
+Exported pages are a snapshot: links between pages and the live reviews files are not included.

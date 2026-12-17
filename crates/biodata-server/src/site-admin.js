@@ -201,10 +201,19 @@
         api("POST", "/api/admin/site/preview", cleanForSave(p)).then(function (r) { if (w) w.location.href = r.url; else location.href = r.url; }).catch(function (e) { if (w) w.close(); fail(e); });
       }
 
+      function exportPage() {
+        api("POST", "/api/admin/site/export", cleanForSave(p)).then(function (r) {
+          var url = URL.createObjectURL(new Blob([r.html], { type: "text/html" }));
+          var a = el("a", { href: url, download: r.filename }); document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        }).catch(fail);
+      }
+
       var bar = el("div", { "class": "tools sticky" }, [
         el("button", { text: "← All pages", on: { click: back } }),
         readOnly ? el("span", { "class": "pill off", text: "read only" }) : el("button", { "class": "primary", text: "Save", on: { click: save } }),
         el("button", { text: "Preview ↗", on: { click: preview } }),
+        el("button", { text: "Export for GitHub Pages", title: "Download this page as a standalone file", on: { click: exportPage } }),
         el("span", { id: "vb-dirty", "class": "help", text: st.dirty ? "● unsaved changes" : "" })
       ]);
       if (st.id && !readOnly) bar.appendChild(el("button", { text: "Earlier versions", on: { click: function () { versions(st.id); } } }));
