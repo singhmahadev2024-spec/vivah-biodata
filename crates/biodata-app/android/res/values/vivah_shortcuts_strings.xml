@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sc_new_short">New biodata</string>
+    <string name="sc_new_long">Start a new biodata</string>
+    <string name="sc_saved_short">My biodatas</string>
+    <string name="sc_saved_long">Open my saved biodatas</string>
+    <string name="sc_share_short">Share app</string>
+    <string name="sc_share_long">Share the app with family and friends</string>
+</resources>

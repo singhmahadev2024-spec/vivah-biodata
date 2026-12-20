@@ -26,6 +26,8 @@ pub enum Dialog {
     Share,
     /// Browse the 100 generated Ganesha designs (true = page-top emblem, false = background).
     ArtBrowser(bool),
+    /// Theme, app lock, reminder, backup & restore.
+    Settings,
 }
 
 /// What to do with a freshly made PDF.

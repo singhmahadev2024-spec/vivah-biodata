@@ -213,3 +213,28 @@ ul.lib li{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px so
 .saved .savedpath{display:block;margin:8px 0;padding:10px 12px;background:#fffdf4;border:1px solid var(--line);border-radius:10px;word-break:break-all;font-size:.85rem}
 .saved .hint{font-size:.8rem;color:var(--muted)}
 .saved-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+/* ---------- dark theme (html[data-theme=dark]; "Auto" is resolved by the app from the phone's setting) ---------- */
+html[data-theme=dark]{--bg:#1a1114;--card:#2a1b20;--ink:#f1e5d3;--muted:#b9a794;--line:#46302f;--err:#ff8a80;--warn:#ffcc80;color-scheme:dark}
+html[data-theme=dark] .modal,html[data-theme=dark] .consent,html[data-theme=dark] .drawer{background:#241619;color:var(--ink)}
+html[data-theme=dark] .consent{border-color:#6b4b3d}
+html[data-theme=dark] .btn.dark{background:#33222a;color:#ffd9a0;border-color:#5a4036}
+html[data-theme=dark] .btn.dark:hover,html[data-theme=dark] .di:active{background:#3f2a33}
+html[data-theme=dark] .btn.wide{background:#33222a;color:#ffd9a0;border-color:var(--gold)}
+html[data-theme=dark] .opt:hover,html[data-theme=dark] .art:hover{background:#33222a}
+html[data-theme=dark] .issues li{background:#3a2e16}html[data-theme=dark] .issues li.error{background:#3d1b19}
+html[data-theme=dark] .sub-card,html[data-theme=dark] .saved .savedpath,html[data-theme=dark] .upd .notes{background:#2d1d22;border-color:var(--line);color:var(--ink)}
+html[data-theme=dark] .dh .logo{background:#3a2a2a}
+html[data-theme=dark] .bottomnav button.on::before{background:#4a2630}
+html[data-theme=dark] input,html[data-theme=dark] select,html[data-theme=dark] textarea{background:#2a1b20;color:var(--ink);border-color:var(--line)}
+html[data-theme=dark] .modal h2,html[data-theme=dark] .modal b{color:#ffd9a0}
+/* settings dialog */
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.setrow:last-child{border-bottom:0}.setrow b{display:block}.setrow small{color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:8px 12px;cursor:pointer;color:var(--ink)}
+.seg button.on{background:var(--maroon);color:#fff1cf}
+.setrow select{padding:7px;border-radius:8px;border:1px solid var(--line)}
+.sethead{margin:14px 0 2px;color:var(--maroon);font-weight:700;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+html[data-theme=dark] .sethead{color:#ffd9a0}
+.setmsg{margin:8px 0 0;font-size:.85rem;color:var(--muted)}

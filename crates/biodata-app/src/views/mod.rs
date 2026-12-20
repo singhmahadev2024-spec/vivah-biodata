@@ -7,3 +7,4 @@ pub mod preview;
 pub mod topbar;
 pub mod widgets;
 pub mod share;
+pub mod settings;

@@ -670,6 +670,30 @@ document.documentElement.style.touchAction = "pan-x pan-y";
     );
 }
 
+/// Applies the colour theme: "light", "dark" or "auto" (follows the phone / browser setting) and remembers it.
+pub fn apply_theme(mode: &str, remember: bool) {
+    if remember {
+        ls_set("vivah_theme", mode);
+    }
+    let js = r##"var m = await dioxus.recv();
+var h = document.documentElement;
+function set() {
+  var dark = m === "dark" || (m !== "light" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+  h.setAttribute("data-theme", dark ? "dark" : "light");
+  var t = document.querySelector('meta[name="theme-color"]'); if (t) t.setAttribute("content", dark ? "#3a1219" : "#7a1f1f");
+}
+set();
+if (window.__vbThemeMq) { try { window.__vbThemeMq.removeEventListener("change", window.__vbThemeFn); } catch (e) {} }
+if (m === "auto" && window.matchMedia) { window.__vbThemeMq = matchMedia("(prefers-color-scheme: dark)"); window.__vbThemeFn = set; window.__vbThemeMq.addEventListener("change", set); }"##;
+    let ev = document::eval(js);
+    let _ = ev.send(mode.to_string());
+}
+
+/// Home-screen shortcut waiting to be handled (Android): "new", "saved", "share" or None.
+pub async fn launch_action() -> Option<String> {
+    android_call("launchAction", "[]").await
+}
+
 /// Milliseconds since 1970 (browser clock).
 pub async fn now_ms() -> i64 {
     text("dioxus.send(String(Date.now()));", vec![]).await.and_then(|v| v.parse().ok()).unwrap_or(0)

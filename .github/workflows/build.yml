@@ -457,7 +457,7 @@ jobs:
           # Guard rails: fail the build (instead of shipping a broken app) if the shrinker removed the
           # bridge the web UI needs for Print / Save / PDF / Updates, or the manifest lost its settings.
           rm -rf dexchk && mkdir dexchk && unzip -q -o "$OUT" 'classes*.dex' -d dexchk
-          for m in AndroidNative printHtml makePdf pdfStatus shareFile openFile android/print/PdfWriter FileShareProvider saveBase64 saveText shareText downloadUpdate updateStatus installUpdate setAutoUpdate; do
+          for m in AndroidNative printHtml makePdf pdfStatus shareFile openFile android/print/PdfWriter FileShareProvider saveBase64 saveText shareText downloadUpdate updateStatus installUpdate setAutoUpdate launchAction lockSupported lockEnabled setLock reminderHour setReminder ReminderReceiver BootReceiver; do
             grep -qa "$m" dexchk/classes*.dex || { echo "::error::native bridge method '$m' is missing from the APK (R8 removed it)"; exit 1; }
           done
           BADGE=$("$BT/aapt2" dump badging "$OUT")
@@ -467,6 +467,8 @@ jobs:
           echo "::notice::launcher icons: $ICONS"
           grep -q "^application-icon" <<< "$BADGE" || { echo "::error::no launcher icon at all"; exit 1; }
           if grep "^application-icon" <<< "$BADGE" | grep -q "webp"; then echo "::error::still the default (webp) launcher icon: $ICONS"; exit 1; fi
+          grep -q "RECEIVE_BOOT_COMPLETED" <<< "$BADGE" || { echo "::error::boot permission missing (daily reminder would stop after a restart)"; exit 1; }
+          unzip -l "$OUT" | grep -q "res/xml/" || { echo "::error::no res/xml in the APK (home-screen shortcuts missing)"; exit 1; }
           grep -q "POST_NOTIFICATIONS" <<< "$BADGE" || { echo "::error::notification permission missing"; exit 1; }
           grep -q "REQUEST_INSTALL_PACKAGES" <<< "$BADGE" || { echo "::error::install permission missing"; exit 1; }
           for abi in arm64-v8a x86_64; do unzip -l "$OUT" > "$RUNNER_TEMP/list.txt"; grep -q "lib/$abi/" "$RUNNER_TEMP/list.txt" || { echo "::error::$abi missing"; exit 1; }; done

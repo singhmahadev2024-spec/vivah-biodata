@@ -90,6 +90,7 @@ pub fn TopBar() -> Element {
                 onclick: move |_| st.print_now(),
                 "🖨 Print"
             }
+            button { class: "btn", title: "Theme, backup, app lock", onclick: move |_| st.dialog.set(Dialog::Settings), "⚙ Settings" }
             // the website updates itself; only the installed apps have an Updates button
             if !cfg!(feature = "web") {
                 button { class: "btn", title: "Check for updates", onclick: move |_| st.dialog.set(Dialog::Updates), "⟳ Updates" }

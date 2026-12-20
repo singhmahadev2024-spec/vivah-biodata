@@ -99,6 +99,7 @@ pub fn Drawer() -> Element {
                 if !cfg!(feature = "web") {
                     DrawerItem { icon: "refresh", label: "Updates", onclick: move |_| go(Dialog::Updates) }
                 }
+                DrawerItem { icon: "sparkle", label: "Settings (theme, lock, backup)", onclick: move |_| go(Dialog::Settings) }
                 div { class: "dsep" }
                 DrawerItem { icon: "folder", label: "My saved biodatas", onclick: move |_| go(Dialog::Library) }
                 DrawerItem { icon: "file", label: "Open a backup file", onclick: move |_| {

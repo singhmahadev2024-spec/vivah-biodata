@@ -11,6 +11,14 @@ import android.content.pm.PackageManager
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.graphics.drawable.Icon
+import android.app.KeyguardManager
+import android.graphics.Color
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -54,6 +62,81 @@ typealias BuildConfig = com.vivahbiodata.app.BuildConfig
  */
 class MainActivity : WryActivity() {
     private var printView: WebView? = null
+    /** Set by a home-screen shortcut ("new", "saved", "share"); the web app reads it once through launchAction(). */
+    @Volatile private var pendingAction = ""
+    private var lockCover: View? = null
+    private var lastPause = 0L
+
+    private fun captureAction(i: Intent?) {
+        val a = i?.data?.takeIf { it.scheme == "vivah" }?.host ?: i?.getStringExtra("vb_action") ?: return
+        if (a == "new" || a == "saved" || a == "share") pendingAction = a
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        captureAction(intent)
+        if (AppLock.enabled(this)) showLock()
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        captureAction(intent)
+    }
+
+    override fun onPause() {
+        lastPause = System.currentTimeMillis()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (lockCover == null && AppLock.enabled(this) && lastPause > 0 && System.currentTimeMillis() - lastPause > 30_000) showLock()
+    }
+
+    /** Covers the app until the phone's own fingerprint / PIN / pattern screen is passed. */
+    private fun showLock() {
+        try {
+            if (lockCover == null) {
+                val root = window.decorView as ViewGroup
+                val v = FrameLayout(this)
+                v.setBackgroundColor(Color.parseColor("#7a1f2e"))
+                v.isClickable = true
+                val t = TextView(this)
+                t.text = "🔒  Vivah Biodata is locked\n\nTap to unlock"
+                t.setTextColor(Color.parseColor("#fff1cf"))
+                t.textSize = 20f
+                t.gravity = Gravity.CENTER
+                v.addView(t, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                v.setOnClickListener { askCredential() }
+                root.addView(v, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                lockCover = v
+            }
+            askCredential()
+        } catch (_: Exception) { unlock() }
+    }
+
+    private fun askCredential() {
+        try {
+            val km = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+            @Suppress("DEPRECATION")
+            val i = km.createConfirmDeviceCredentialIntent("Vivah Biodata", "Unlock to see your biodata")
+            if (i == null) { unlock(); return }
+            @Suppress("DEPRECATION")
+            startActivityForResult(i, 4711)
+        } catch (_: Exception) { unlock() }
+    }
+
+    private fun unlock() {
+        val v = lockCover ?: return
+        (v.parent as? ViewGroup)?.removeView(v)
+        lockCover = null
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 4711 && resultCode == RESULT_OK) unlock()
+    }
 
     override fun onWebViewCreate(webView: WebView) {
         Updater.schedule(this, Updater.prefs(this).getBoolean("auto", false))
@@ -65,6 +148,34 @@ class MainActivity : WryActivity() {
     inner class NativeBridge {
         @JavascriptInterface
         fun available(): Boolean = true
+
+        /** Home-screen shortcut waiting to be handled ("new", "saved", "share" or ""). Returned once. */
+        @JavascriptInterface
+        fun launchAction(): String { val a = pendingAction; pendingAction = ""; return a }
+
+        /** "yes" when the phone has a screen lock that can protect the app. */
+        @JavascriptInterface
+        fun lockSupported(): String = if (AppLock.secure(this@MainActivity)) "yes" else "no"
+
+        @JavascriptInterface
+        fun lockEnabled(): String = if (AppLock.enabled(this@MainActivity)) "yes" else "no"
+
+        @JavascriptInterface
+        fun setLock(on: Boolean): String {
+            if (on && !AppLock.secure(this@MainActivity)) return "nolock"
+            AppLock.set(this@MainActivity, on)
+            return if (on) "yes" else "no"
+        }
+
+        @JavascriptInterface
+        fun reminderHour(): String = Reminder.hour(this@MainActivity).toString()
+
+        @JavascriptInterface
+        fun setReminder(on: Boolean, hour: Int): String {
+            if (on) askNotifyPermission()
+            Reminder.set(this@MainActivity, on, hour)
+            return if (on) "yes" else "no"
+        }
 
         /** Saves [text] (UTF-8) under Downloads/Vivah Biodata; returns "ok:<where>" or "error:<why>". */
         @JavascriptInterface
@@ -539,5 +650,78 @@ object Updater {
             })
         }
         return "ok"
+    }
+}
+
+
+/** Optional lock: the app asks for the phone's own fingerprint / PIN / pattern. */
+object AppLock {
+    private fun p(c: Context) = c.getSharedPreferences("vivah_lock", Context.MODE_PRIVATE)
+    fun enabled(c: Context): Boolean = p(c).getBoolean("on", false) && secure(c)
+    fun set(c: Context, on: Boolean) { p(c).edit().putBoolean("on", on).apply() }
+    fun secure(c: Context): Boolean = try {
+        val km = c.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        if (Build.VERSION.SDK_INT >= 23) km.isDeviceSecure else km.isKeyguardSecure
+    } catch (_: Exception) { false }
+}
+
+/** Optional daily reminder notification ("finish your biodata"). */
+object Reminder {
+    private fun p(c: Context) = c.getSharedPreferences("vivah_reminder", Context.MODE_PRIVATE)
+    fun hour(c: Context): Int = p(c).getInt("hour", 20)
+    fun on(c: Context): Boolean = p(c).getBoolean("on", false)
+
+    fun set(c: Context, on: Boolean, hour: Int) {
+        p(c).edit().putBoolean("on", on).putInt("hour", hour.coerceIn(0, 23)).apply()
+        arm(c)
+    }
+
+    /** (Re)arms or cancels the daily alarm from the saved settings. */
+    fun arm(c: Context) {
+        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val pi = PendingIntent.getBroadcast(c, 9, Intent(c, ReminderReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        am.cancel(pi)
+        if (!on(c)) return
+        val cal = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, hour(c)); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis()) add(java.util.Calendar.DAY_OF_YEAR, 1)
+        }
+        am.setInexactRepeating(AlarmManager.RTC, cal.timeInMillis, AlarmManager.INTERVAL_DAY, pi)
+    }
+}
+
+/** Posts the daily reminder. */
+class ReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        try {
+            if (!Reminder.on(context)) return
+            if (Build.VERSION.SDK_INT >= 33 &&
+                context.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) return
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                nm.createNotificationChannel(
+                    NotificationChannel("reminders", "Daily reminder", NotificationManager.IMPORTANCE_DEFAULT)
+                        .apply { description = "A gentle nudge to finish or update your biodata" }
+                )
+            }
+            val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            val pi = PendingIntent.getActivity(context, 10, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, "reminders") else Notification.Builder(context)
+            b.setSmallIcon(android.R.drawable.ic_menu_edit)
+                .setContentTitle("Your biodata is waiting")
+                .setContentText("Finish or update it – it takes a few minutes.")
+                .setContentIntent(pi)
+                .setAutoCancel(true)
+            nm.notify(9100, b.build())
+        } catch (_: Exception) { }
+    }
+}
+
+/** Alarms are forgotten when the phone restarts, so the reminder is armed again. */
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+            try { Reminder.arm(context) } catch (_: Exception) { }
+        }
     }
 }

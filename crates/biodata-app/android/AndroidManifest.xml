@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Android 13+: lets the app tell you where a saved PDF / picture went -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- re-arms the optional daily reminder after the phone restarts -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application android:hasCode="true" android:icon="@mipmap/ic_launcher"
         android:extractNativeLibs="true"
@@ -17,17 +19,24 @@
         android:theme="@style/AppTheme"
         android:networkSecurityConfig="@xml/network_security_config">
         <activity android:configChanges="orientation|screenLayout|screenSize|keyboardHidden" android:exported="true"
-            android:label="Vivah Biodata" android:name="dev.dioxus.main.MainActivity">
+            android:label="Vivah Biodata" android:launchMode="singleTop" android:name="dev.dioxus.main.MainActivity">
             <meta-data android:name="android.app.lib_name" android:value="main" />
             <meta-data android:name="android.app.func_name" android:value="ANativeActivity_onCreate" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- long-press the app icon: New biodata, My saved biodatas, Share the app -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/vivah_shortcuts" />
         </activity>
 
         <!-- daily "is there a newer version?" check, only armed when automatic updates are on -->
         <receiver android:name="dev.dioxus.main.UpdateReceiver" android:exported="false" />
+
+        <receiver android:name="dev.dioxus.main.ReminderReceiver" android:exported="false" />
+        <receiver android:name="dev.dioxus.main.BootReceiver" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
+        </receiver>
 
         <!-- lets WhatsApp, Telegram, mail apps… read a saved PDF when it is shared (Android 7-9; newer versions share the MediaStore file) -->
         <provider android:name="dev.dioxus.main.FileShareProvider" android:authorities="com.vivahbiodata.app.files"

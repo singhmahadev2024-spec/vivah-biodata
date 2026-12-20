@@ -91,10 +91,33 @@ fn App() -> Element {
         st.reset_history();
         st.loaded.set(true);
         platform::lock_zoom();
+        platform::apply_theme(&platform::ls_get("vivah_theme").await.unwrap_or_else(|| "auto".into()), false);
         st.load_update_settings().await;
         if platform::analytics_url().is_some() {
             st.consent.set(platform::get_consent().await);
             st.track("app_open", serde_json::json!({}));
+        }
+    });
+
+    // Android home-screen shortcuts ("New biodata", "My biodatas", "Share app"): handled when the app opens or comes back.
+    use_future(move || async move {
+        if platform::update_target() != "android" {
+            return;
+        }
+        loop {
+            if let Some(a) = platform::launch_action().await {
+                match a.as_str() {
+                    "new" => {
+                        st.bio.set(Biodata::default());
+                        st.tab.set(state::Tab::Edit);
+                        st.say("New biodata.");
+                    }
+                    "saved" => st.dialog.set(state::Dialog::Library),
+                    "share" => st.dialog.set(state::Dialog::Share),
+                    _ => {}
+                }
+            }
+            platform::sleep_ms(1500).await;
         }
     });
 
@@ -136,6 +159,7 @@ fn App() -> Element {
                 Dialog::Updates => rsx! { dialogs::UpdatesDialog {} },
                 Dialog::Saved => rsx! { views::share::SavedDialog {} },
                 Dialog::Share => rsx! { views::share::ShareDialog {} },
+                Dialog::Settings => rsx! { views::settings::SettingsDialog {} },
                 Dialog::ArtBrowser(top) => rsx! { dialogs::ArtBrowserDialog { top } },
             }
         }

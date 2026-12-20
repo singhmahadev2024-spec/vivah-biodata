@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **Settings (⚙, all platforms):** colour theme Auto / Light / Dark, plus one-file backup of all saved biodatas and restore on another phone or browser (nothing is overwritten).
+- **Android:** optional app lock (fingerprint, PIN or pattern; asks again after 30 s away), a daily reminder notification at a time you pick (survives restarts), and home-screen shortcuts (press and hold the icon: New biodata, My biodatas, Share app).
 - **Admin panel:** team accounts with roles and fine-grained permissions (view / edit / delete activity, view / edit / publish the website, manage accounts), an audit log of every admin action, and an overview of all server routes.
 - **Marketing website:** the server now serves a professional, mobile-friendly site (Home, Download, Contact, Privacy) built from editable modules. Edit pages, add/reorder/hide modules, preview, publish, and restore earlier versions from the admin panel; site-wide branding, links and SEO are editable too.
 - **Android: PDF now saves reliably.** “PDF file” builds a real, text-selectable PDF inside the app (no print dialog, no need to open the preview first) and saves it to Downloads/Vivah Biodata. If a phone cannot do that, the print dialog opens automatically as a fallback.
