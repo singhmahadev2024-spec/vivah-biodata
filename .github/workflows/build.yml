@@ -476,7 +476,8 @@ jobs:
           grep -q "^application-icon" <<< "$BADGE" || { echo "::error::no launcher icon at all"; exit 1; }
           if grep "^application-icon" <<< "$BADGE" | grep -q "webp"; then echo "::error::still the default (webp) launcher icon: $ICONS"; exit 1; fi
           grep -q "RECEIVE_BOOT_COMPLETED" <<< "$BADGE" || { echo "::error::boot permission missing (daily reminder would stop after a restart)"; exit 1; }
-          unzip -l "$OUT" | grep -q "res/xml/" || { echo "::error::no res/xml in the APK (home-screen shortcuts missing)"; exit 1; }
+          "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$OUT" > "$RUNNER_TEMP/manifest.txt"
+          grep -q "android.app.shortcuts" "$RUNNER_TEMP/manifest.txt" || { echo "::error::home-screen shortcuts entry missing from the manifest"; exit 1; }
           grep -q "POST_NOTIFICATIONS" <<< "$BADGE" || { echo "::error::notification permission missing"; exit 1; }
           grep -q "REQUEST_INSTALL_PACKAGES" <<< "$BADGE" || { echo "::error::install permission missing"; exit 1; }
           for abi in arm64-v8a x86_64; do unzip -l "$OUT" > "$RUNNER_TEMP/list.txt"; grep -q "lib/$abi/" "$RUNNER_TEMP/list.txt" || { echo "::error::$abi missing"; exit 1; }; done
