@@ -27,7 +27,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <!-- long-press the app icon: New biodata, My saved biodatas, Share the app -->
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/vivah_shortcuts" />
+            <!--VIVAH_SHORTCUTS-->
         </activity>
 
         <!-- daily "is there a newer version?" check, only armed when automatic updates are on -->

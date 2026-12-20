@@ -348,6 +348,14 @@ jobs:
           sed -i 's/isMinifyEnabled = true/isMinifyEnabled = false/' "$ROOT/app/build.gradle.kts"
           rm -f "$RES"/mipmap-*/ic_launcher.webp "$RES/drawable-v24/ic_launcher_foreground.xml"
           cp -r crates/biodata-app/android/res/. "$RES/"
+          # Home-screen shortcuts: the resources only exist from here on (dx's first build has none), so
+          # the manifest entry is added now.
+          MANIFEST="$ROOT/app/src/main/AndroidManifest.xml"
+          if grep -q 'VIVAH_SHORTCUTS' "$MANIFEST"; then
+            sed -i 's#<!--VIVAH_SHORTCUTS-->#<meta-data android:name="android.app.shortcuts" android:resource="@xml/vivah_shortcuts" />#' "$MANIFEST"
+          else
+            sed -i '0,/<\/activity>/s##<meta-data android:name="android.app.shortcuts" android:resource="@xml/vivah_shortcuts" /></activity>#' "$MANIFEST"
+          fi
           # PDF maker: must live in the android.print package; added here (after dx's own build) and
           # reached from MainActivity by reflection, so dx's first compile does not depend on it.
           KT=$(dirname "$(find "$ROOT/app/src/main" -name MainActivity.kt | head -n1)")
