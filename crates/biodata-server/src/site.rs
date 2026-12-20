@@ -805,6 +805,7 @@ footer.bot{background:#1d1013;color:#e9dcc3;padding:36px 0 28px;font-size:14px}f
 
 /// Extra styles: new modules, polish, motion safety. Kept apart from CSS for readability.
 const CSS_MORE: &str = "\
+html,body{overflow-x:clip}\
 html:not(.vb-js) [data-aos]{opacity:1!important;transform:none!important}\
 .card{transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}.card:hover{transform:translateY(-4px);box-shadow:0 14px 34px #0002;border-color:var(--accent)}\
 .hero{position:relative;overflow:hidden}.hero::before,.hero::after{content:'';position:absolute;border-radius:50%;background:radial-gradient(circle,#ffffff22,#0000 70%);pointer-events:none}.hero::before{width:520px;height:520px;right:-120px;top:-180px}.hero::after{width:380px;height:380px;left:-140px;bottom:-200px}.hero .wrap{position:relative;z-index:1}\
@@ -826,6 +827,7 @@ footer.bot{padding:44px 0 30px}footer.bot .links a{text-decoration:none;opacity:
 
 const CSS_BLUSH: &str = "\
 body.blush{--alt:var(--soft)}\
+body.blush .card{text-align:center}body.blush .card .ic{margin-left:auto;margin-right:auto}body.blush .grid{justify-content:center}\
 body.blush h2{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-weight:800;letter-spacing:-.01em}\
 body.blush .hero{background:radial-gradient(900px 460px at 10% 0,var(--tint),#0000 70%),radial-gradient(800px 420px at 94% 6%,var(--tint),#0000 70%),linear-gradient(#fdf1ee,#fff8f5);color:#2b1a1f;--ink:#2b1a1f;--muted:#6f5f64}\
 body.blush .hero h1{font-family:Georgia,'Times New Roman',serif;font-weight:500;color:#2b1a1f}body.blush .hero h1 em{color:var(--primary);font-style:italic}\
